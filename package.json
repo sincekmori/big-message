@@ -1,0 +1,13 @@
+{
+  "name": "big-message",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/serve.js",
+    "test": "playwright test",
+    "images": "node scripts/images.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

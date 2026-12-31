@@ -1,0 +1,86 @@
+# big-message
+
+A web app that shows a message as large as the screen allows.
+It is published at <https://sincekmori.github.io/big-message/>.
+
+## Overview
+
+- The text passed in `?message=` is shown in the center, at the largest font size that fits both the width and the height of the screen.
+- A click or a tap on the screen lets you edit the message in place.
+- Edits are written back to the URL, so sharing the URL shows the same message to someone else.
+- The English page is at `/` and the Japanese page is at `/ja/`.
+- The theme can be set to system, light, or dark.
+
+There is no framework and no build step.
+GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
+
+| Path | Contents |
+| --- | --- |
+| `docs/index.html` | The English page |
+| `docs/ja/index.html` | The Japanese page |
+| `docs/app.css`, `docs/app.js` | The CSS and JavaScript that both pages share |
+| `docs/LICENSE-lucide.txt` | The license of the Lucide icons embedded in the HTML |
+| `scripts/serve.js` | The local server for development |
+| `scripts/images.js` | The script that draws the PNG images in `docs/` |
+| `tests/` | The Playwright tests |
+
+## Development
+
+You need [Bun](https://bun.sh/).
+The only dependency is Playwright, and it is used for development only.
+
+```bash
+bun install
+```
+
+```bash
+bunx playwright install chromium firefox webkit
+```
+
+```bash
+bun run dev
+```
+
+The local server serves `docs/` at <http://127.0.0.1:4173/big-message/>.
+It uses the same `/big-message/` path as GitHub Pages, so that a link that only works at the root of a host fails during development.
+
+`docs/og.png`, `docs/favicon.png`, and `docs/apple-touch-icon.png` are generated images that are committed to the repository.
+Draw them again only after you change their design.
+
+```bash
+bun run images
+```
+
+## Testing
+
+```bash
+bun run test
+```
+
+Playwright runs the tests in Chromium, Firefox, and WebKit, each at a desktop and a phone screen size.
+Playwright starts the local server by itself.
+
+## Deployment
+
+The site is published from a branch with GitHub Pages.
+Every push to the `main` branch makes GitHub publish the contents of `docs/`.
+The repository has no GitHub Actions workflow file.
+
+GitHub Pages on the free plan works only for a public repository, so the following setup is needed once.
+
+1. Make the repository public.
+2. In Settings, under Pages, set Source to "Deploy from a branch", Branch to `main`, and the folder to `/docs`, then save.
+
+With `gh`, these two commands do the same.
+
+```bash
+gh repo edit sincekmori/big-message --visibility public --accept-visibility-change-consequences
+```
+
+```bash
+gh api -X POST repos/sincekmori/big-message/pages -f "source[branch]=main" -f "source[path]=/docs"
+```
+
+`docs/robots.txt` is served at `https://sincekmori.github.io/big-message/robots.txt`.
+Crawlers read only `/robots.txt` at the root of a host, so they do not read this file.
+To tell a search engine about `sitemap.xml`, submit it directly, for example in Google Search Console.

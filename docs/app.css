@@ -1,0 +1,275 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0b0b0c);
+  --fg: light-dark(#111113, #f4f4f5);
+  --muted: light-dark(#5c5c66, #a1a1ab);
+  --hint: light-dark(#8a8a94, #6f6f7a);
+  --line: light-dark(#d9d9df, #2e2e35);
+  --hover: light-dark(#f0f0f3, #1b1b1f);
+  --pressed: light-dark(#e2e2e8, #2b2b31);
+  --accent: light-dark(#1d4ed8, #8fb0ff);
+  --ok: light-dark(#15803d, #4ade80);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The full-screen area: a toolbar row and the frame that holds the message. */
+.stage {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--bg);
+  touch-action: manipulation;
+}
+
+/* While an on-screen keyboard is open, app.js pins the stage to the visual viewport. */
+.stage.is-editing {
+  height: var(--viewport-height, 100dvh);
+  transform: translateY(var(--viewport-top, 0px));
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.themes {
+  display: flex;
+  gap: 2px;
+}
+
+.tool {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The chosen theme is read from the html element, which the script in head sets before the first paint. */
+:root:not([data-theme]) [data-theme-option="system"],
+:root[data-theme="light"] [data-theme-option="light"],
+:root[data-theme="dark"] [data-theme-option="dark"] {
+  background: var(--pressed);
+  color: var(--fg);
+}
+
+.language {
+  width: auto;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.icon-check {
+  display: none;
+  color: var(--ok);
+}
+
+.is-copied .icon-copy {
+  display: none;
+}
+
+.is-copied .icon-check {
+  display: block;
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  /* clip, not hidden: the browser must not scroll the frame to follow the caret while the text fits. */
+  overflow: clip;
+  border-radius: 12px;
+  outline: 2px dashed transparent;
+  outline-offset: -2px;
+  cursor: text;
+}
+
+.stage.is-editing .frame {
+  outline-color: var(--line);
+}
+
+.stage.is-overflowing .frame {
+  overflow-y: auto;
+}
+
+/* app.js sets --size to the largest font size at which the text fits the frame. */
+.message,
+.hint {
+  grid-area: 1 / 1;
+  margin: auto;
+  font-size: var(--size, 24px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-break: strict;
+}
+
+/* Only a word that does not fit on a line at the smallest size may break. */
+.stage.is-breaking .message,
+.stage.is-breaking .hint {
+  overflow-wrap: anywhere;
+}
+
+.message {
+  min-width: 1px;
+  min-height: 1lh;
+  outline: none;
+  caret-color: var(--accent);
+}
+
+.hint {
+  display: none;
+  color: var(--hint);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage.is-empty .hint {
+  display: block;
+}
+
+.stage.is-empty.is-editing .hint {
+  visibility: hidden;
+}
+
+.fallback {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+.fallback::backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+
+.fallback label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.fallback input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+.about {
+  padding: 48px max(20px, env(safe-area-inset-right), calc(50% - 21rem)) max(64px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left), calc(50% - 21rem));
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.about h1 {
+  margin: 0 0 16px;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.about h2 {
+  margin: 40px 0 12px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.about p {
+  margin: 0;
+}
+
+.about ol,
+.about ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+.about li + li {
+  margin-top: 6px;
+}
+
+.about a {
+  color: var(--accent);
+}
+
+.about .credit {
+  margin-top: 40px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
