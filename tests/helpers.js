@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 
 export const MIN_FONT_SIZE = 24;
+// The size of a phone held upright.
+export const TALL = { width: 390, height: 844 };
 export const SENTENCE = "The quick brown fox jumps over the lazy dog, and then it takes a long nap under the old oak tree.";
 // Too long to fit on any screen, even at the smallest size.
 export const LONG_TEXT = Array(60).fill(SENTENCE).join(" ");
@@ -59,6 +61,10 @@ export function layout(page, selector = "#message") {
     const larger = element.getBoundingClientRect();
     element.style.fontSize = "";
 
+    // The edge of a letter that tells on which line it sits. Lines go from right to left in text turned sideways.
+    const isSideways = style.writingMode === "vertical-rl";
+    const edge = (rect) => (isSideways ? rect.right : rect.top);
+
     // A word is broken when its letters do not all sit on one line.
     const brokenWords = [];
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -67,14 +73,15 @@ export function layout(page, selector = "#message") {
         const range = document.createRange();
         range.setStart(node, match.index);
         range.setEnd(node, match.index + match[0].length);
-        const tops = [...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => rect.top);
-        if (Math.max(...tops) - Math.min(...tops) > size / 2) brokenWords.push(match[0]);
+        const edges = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map(edge);
+        if (Math.max(...edges) - Math.min(...edges) > size / 2) brokenWords.push(match[0]);
       }
     }
 
     return {
       size,
-      lines: Math.round(inner.height / parseFloat(style.lineHeight)),
+      isSideways,
+      lines: Math.round(parseFloat(style.blockSize) / parseFloat(style.lineHeight)),
       isInside:
         inner.left >= outer.left - 0.5 &&
         inner.right <= outer.right + 0.5 &&
@@ -82,6 +89,7 @@ export function layout(page, selector = "#message") {
         inner.bottom <= outer.bottom + 0.5,
       fitsWhenLarger: larger.width <= outer.width + 0.01 && larger.height <= outer.height + 0.01,
       scrollsVertically: frame.scrollHeight > frame.clientHeight + 1,
+      scrollsHorizontally: frame.scrollWidth > frame.clientWidth + 1,
       isTooWide: inner.width > outer.width + 0.5,
       brokenWords,
     };

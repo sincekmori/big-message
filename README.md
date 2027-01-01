@@ -10,6 +10,7 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - Edits are written back to the URL, so sharing the URL shows the same message to someone else.
 - The page has no display language.
   The controls and the short guide are pictures, and the placeholder types "big message" in 19 languages, one after another.
+- On a tall screen, a button turns the message sideways, so that it can use the longer side even when the device does not rotate the screen.
 - The theme can be set to system, light, or dark.
 
 Search engines, link previews, browser tabs, and screen readers cannot work with pictures alone.

@@ -49,6 +49,7 @@
   const hint = document.getElementById("hint");
   const hintText = document.getElementById("hint-text");
   const copyButton = document.getElementById("copy");
+  const rotateButton = document.getElementById("rotate");
   const status = document.getElementById("status");
   const fallback = document.getElementById("fallback");
   const fallbackUrl = document.getElementById("fallback-url");
@@ -90,11 +91,12 @@
   // ---- Font size ----
 
   // Finds the largest font size at which the text fits the frame in both width and height.
-  // A word that is too wide makes its box wider than the frame, so one size check covers both.
+  // A word that is too long makes its box larger than the frame, so one size check covers both,
+  // and it also covers text that is turned sideways.
   function fit() {
     const isEmpty = currentMessage() === "";
     // Measuring turns scrolling off for a moment, so remember how far a long text was scrolled.
-    const scrolled = frame.scrollTop;
+    const { scrollLeft, scrollTop } = frame;
     hint.hidden = !isEmpty;
     stage.classList.remove("is-breaking", "is-overflowing");
     // An empty message is sized like the hint, so that the caret matches the hint.
@@ -107,11 +109,11 @@
     };
 
     if (!fits(MIN_FONT_SIZE)) {
-      // Stay at the smallest size: let a word that is too wide break, then scroll if the text is still too tall.
-      if (target.getBoundingClientRect().width > bounds.width + TOLERANCE) stage.classList.add("is-breaking");
-      if (target.getBoundingClientRect().height > bounds.height + TOLERANCE) {
+      // Stay at the smallest size: let a word that is too long break, then scroll if the text still does not fit.
+      stage.classList.add("is-breaking");
+      if (!fits(MIN_FONT_SIZE)) {
         stage.classList.add("is-overflowing");
-        frame.scrollTop = scrolled;
+        frame.scrollTo(scrollLeft, scrollTop);
       }
       return;
     }
@@ -188,10 +190,9 @@
     // Editing is over, so it is now safe to replace what the browser left behind with one plain text node.
     const text = currentMessage();
     const isPlain = message.childNodes.length <= 1 && message.childElementCount === 0;
-    if (!isPlain || message.textContent !== text) {
-      message.textContent = text;
-      fit();
-    }
+    if (!isPlain || message.textContent !== text) message.textContent = text;
+    // The text may also turn sideways again now.
+    fit();
     syncViewport();
   });
 
@@ -254,6 +255,16 @@
       copyButton.classList.remove("is-copied");
       status.textContent = "";
     }, COPIED_DURATION);
+  });
+
+  // ---- Rotation ----
+
+  rotateButton.addEventListener("click", () => {
+    // Some browsers keep the focus in the message when a button is tapped, and the text only turns after editing.
+    message.blur();
+    const isSideways = stage.classList.toggle("is-sideways");
+    rotateButton.setAttribute("aria-pressed", String(isSideways));
+    fit();
   });
 
   // ---- Theme ----

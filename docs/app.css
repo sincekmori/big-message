@@ -97,7 +97,8 @@ body {
 /* The chosen theme is read from the html element, which the script in head sets before the first paint. */
 :root[data-theme="system"] [data-theme-option="system"],
 :root[data-theme="light"] [data-theme-option="light"],
-:root[data-theme="dark"] [data-theme-option="dark"] {
+:root[data-theme="dark"] [data-theme-option="dark"],
+.rotate[aria-pressed="true"] {
   background: var(--pressed);
   color: var(--fg);
 }
@@ -147,7 +148,23 @@ svg {
 }
 
 .stage.is-overflowing .frame {
-  overflow-y: auto;
+  overflow: auto;
+}
+
+/* On a tall screen, a button turns the text, so that a wide message can use the longer side.
+   Vertical text with sideways letters is the same as normal text turned to the right.
+   While editing, the text stands upright like the on-screen keyboard. */
+@media (orientation: portrait) {
+  .stage.is-sideways:not(.is-editing) .frame {
+    writing-mode: vertical-rl;
+    text-orientation: sideways;
+  }
+}
+
+@media (orientation: landscape) {
+  .rotate {
+    display: none;
+  }
 }
 
 /* app.js sets --size to the largest font size at which the text fits the frame. */
@@ -177,8 +194,8 @@ svg {
 }
 
 .message {
-  min-width: 1px;
-  min-height: 1lh;
+  min-inline-size: 1px;
+  min-block-size: 1lh;
   outline: none;
   caret-color: var(--accent);
 }

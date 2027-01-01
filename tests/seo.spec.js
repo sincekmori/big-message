@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SITE, open } from "./helpers.js";
+import { SITE, TALL, open } from "./helpers.js";
 
 test("the page describes itself to search engines", async ({ page }) => {
   await open(page);
@@ -55,9 +55,11 @@ test("the icons and the license link load", async ({ page, request }) => {
 });
 
 test("every icon-only button has a label", async ({ page }) => {
+  // The rotate button is there only on a tall screen.
+  await page.setViewportSize(TALL);
   await open(page);
   const buttons = page.locator("button");
-  await expect(buttons).toHaveCount(4);
+  await expect(buttons).toHaveCount(5);
   for (const button of await buttons.all()) {
     await expect(button).toHaveAccessibleName(/./);
     await expect(button.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
