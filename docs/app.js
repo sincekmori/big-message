@@ -124,7 +124,7 @@
     const isEmpty = currentMessage() === "";
     // Measuring turns scrolling off for a moment, so remember how far a long text was scrolled.
     const { scrollLeft, scrollTop } = frame;
-    hint.hidden = !isEmpty;
+    stage.classList.toggle("is-empty", isEmpty);
     stage.classList.remove("is-breaking", "is-overflowing");
     // The hint stands in for an empty message.
     const target = isEmpty ? hint : message;
@@ -242,10 +242,11 @@
 
   // A device with a mouse has a keyboard too, so an empty page takes what is typed without a click first.
   // On a touch screen, only a tap opens the keyboard.
-  const hasMouse = matchMedia("(pointer: fine)").matches;
-  const isReadyToType = () => hasMouse && currentMessage() === "";
+  const mouse = matchMedia("(pointer: fine)");
+  const isReadyToType = () => mouse.matches && currentMessage() === "";
 
   // A click on the frame around the text starts editing, or ends it when editing is already going on.
+  // An empty page that is ready for typing stays that way.
   let wasEditing = false;
   frame.addEventListener("pointerdown", () => {
     wasEditing = stage.classList.contains("is-editing");

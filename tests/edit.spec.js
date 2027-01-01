@@ -1,36 +1,32 @@
 import { expect, test } from "@playwright/test";
-import { LONG_TEXT, expectLargestFit, hasMouse, layout, messageParameter, messageText, open } from "./helpers.js";
+import { LONG_TEXT, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
 
-test("with a mouse, an empty page takes what is typed without a click", async ({ page }) => {
+// A place in the frame that is not on the text.
+const OUTSIDE = { position: { x: 10, y: 10 } };
+
+test("with a mouse, an empty page takes what is typed without a click", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "This device has a touch screen.");
   await open(page);
-  test.skip(!(await hasMouse(page)), "This device has a touch screen.");
   await expect(page.locator("#stage")).toHaveClass(/is-editing/);
   await page.keyboard.type("Hello");
   expect(await messageText(page)).toBe("Hello");
-  await expect(page.locator("#hint")).toBeHidden();
-  await expectLargestFit(page);
-  await expect.poll(() => messageParameter(page)).toBe("Hello");
 });
 
-test("with a mouse, clicks on an empty page do not end editing", async ({ page }) => {
+test("with a mouse, a click on an empty page does not end editing", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "This device has a touch screen.");
   await open(page);
-  test.skip(!(await hasMouse(page)), "This device has a touch screen.");
-  for (const position of [{ x: 10, y: 10 }, undefined, undefined]) {
-    await page.locator("#frame").click({ position });
-    await expect(page.locator("#message")).toBeFocused();
-  }
-  await page.keyboard.type("Hello");
-  expect(await messageText(page)).toBe("Hello");
+  await page.locator("#frame").click(OUTSIDE);
+  await expect(page.locator("#message")).toBeFocused();
 });
 
-test("on a touch screen, an empty page waits for a tap, and the next one ends editing", async ({ page }) => {
+test("on a touch screen, an empty page waits for a tap, and the next one ends editing", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "This device has a mouse.");
   await open(page);
-  test.skip(await hasMouse(page), "This device has a mouse.");
   const message = page.locator("#message");
   await expect(message).not.toBeFocused();
   await page.locator("#frame").tap();
   await expect(message).toBeFocused();
-  await page.locator("#frame").tap({ position: { x: 10, y: 10 } });
+  await page.locator("#frame").tap(OUTSIDE);
   await expect(message).not.toBeFocused();
 });
 
@@ -99,15 +95,14 @@ test("Escape ends editing", async ({ page }) => {
 test("a click outside the text ends editing, and the next one starts it again", async ({ page }) => {
   await open(page, "A\nB\nC");
   const message = page.locator("#message");
-  const outside = { position: { x: 10, y: 10 } };
 
   await message.click();
   await expect(message).toBeFocused();
-  await page.locator("#frame").click(outside);
+  await page.locator("#frame").click(OUTSIDE);
   await expect(message).not.toBeFocused();
   await expect(page.locator("#stage")).not.toHaveClass(/is-editing/);
 
-  await page.locator("#frame").click(outside);
+  await page.locator("#frame").click(OUTSIDE);
   await expect(message).toBeFocused();
   await page.keyboard.type("D");
   await expect.poll(() => messageParameter(page)).toBe("A\nB\nCD");

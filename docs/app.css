@@ -240,8 +240,12 @@ svg {
   }
 }
 
-.hint:not([hidden]) + .message {
+.stage.is-empty .message {
   caret-color: transparent;
+}
+
+.stage:not(.is-empty) .hint {
+  display: none;
 }
 
 /* A dialog itself takes the focus when it opens, so that no button in it is outlined after a tap. */
