@@ -9,7 +9,7 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - A click or a tap on the screen lets you edit the message in place.
 - Edits are written back to the URL, so sharing the URL shows the same message to someone else.
 - The page has no display language.
-  The controls and the short guide are pictures, and the placeholder takes turns in 19 languages.
+  The controls and the short guide are pictures, and the placeholder types "big message" in 19 languages, one after another.
 - The theme can be set to system, light, or dark.
 
 Search engines, link previews, browser tabs, and screen readers cannot work with pictures alone.

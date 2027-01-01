@@ -7,35 +7,39 @@
   const URL_SYNC_DELAY = 300;
   // How long the copy button shows the check icon, in ms.
   const COPIED_DURATION = 2000;
-  // How long the hint stays in one language, in ms.
-  const HINT_DURATION = 2000;
+  // The pace of the hint, in ms: the time for one letter, the zoom to its new size, the pause after a phrase,
+  // and the fade before the next one.
+  const HINT_LETTER_DURATION = 140;
+  const HINT_ZOOM_DURATION = 100;
+  const HINT_PAUSE_DURATION = 1400;
+  const HINT_FADE_DURATION = 300;
   // The visual viewport has to be this much shorter than the window, in px, to count as an open keyboard.
   const KEYBOARD_MIN_HEIGHT = 100;
   const TOLERANCE = 0.01;
 
-  // The page has no language of its own, so the hint takes turns in all of these.
+  // The page has no language of its own, so the hint types "big message" in all of these, one after another.
   // English and Japanese come first, and the others follow by their number of internet users.
   // A zero-width space marks where a phrase without spaces may wrap.
   const HINTS = [
-    ["en", "Type a message"],
-    ["ja", "メッセージを\u200b入力"],
-    ["zh-Hans", "输入\u200b消息"],
-    ["es", "Escribe un mensaje"],
-    ["ar", "اكتب رسالة"],
-    ["id", "Ketik pesan"],
-    ["pt-BR", "Digite uma mensagem"],
-    ["fr", "Écrivez un message"],
-    ["ru", "Введите сообщение"],
-    ["de", "Nachricht schreiben"],
-    ["vi", "Nhập tin nhắn"],
-    ["tr", "Mesaj yaz"],
-    ["fa", "پیام بنویسید"],
-    ["th", "พิมพ์ข้อความ"],
-    ["it", "Scrivi un messaggio"],
-    ["ko", "메시지 입력"],
-    ["pl", "Napisz wiadomość"],
-    ["zh-Hant", "輸入\u200b訊息"],
-    ["he", "הקלידו הודעה"],
+    ["en", "Big message"],
+    ["ja", "大きな\u200bメッセージ"],
+    ["zh-Hans", "大字\u200b消息"],
+    ["es", "Mensaje grande"],
+    ["ar", "رسالة كبيرة"],
+    ["id", "Pesan besar"],
+    ["pt-BR", "Mensagem grande"],
+    ["fr", "Grand message"],
+    ["ru", "Большое сообщение"],
+    ["de", "Große Nachricht"],
+    ["vi", "Tin nhắn lớn"],
+    ["tr", "Büyük mesaj"],
+    ["fa", "پیام بزرگ"],
+    ["th", "ข้อความตัวใหญ่"],
+    ["it", "Messaggio grande"],
+    ["ko", "큰 메시지"],
+    ["pl", "Duża wiadomość"],
+    ["zh-Hant", "大字\u200b訊息"],
+    ["he", "הודעה גדולה"],
   ];
 
   const root = document.documentElement;
@@ -43,6 +47,7 @@
   const frame = document.getElementById("frame");
   const message = document.getElementById("message");
   const hint = document.getElementById("hint");
+  const hintText = document.getElementById("hint-text");
   const copyButton = document.getElementById("copy");
   const status = document.getElementById("status");
   const fallback = document.getElementById("fallback");
@@ -171,6 +176,8 @@
 
   message.addEventListener("focus", () => {
     stage.classList.add("is-editing");
+    // The caret takes its size from the hint, so finish the phrase instead of stopping halfway.
+    typeHint(Infinity);
     syncViewport();
   });
 
@@ -272,16 +279,49 @@
 
   // ---- Hint ----
 
-  let hintIndex = 0;
+  // Split into letters as a reader sees them, so that an accent or a vowel sign is not typed on its own.
+  const phrases = HINTS.map(([language, text]) => {
+    const letters = Array.from(new Intl.Segmenter(language).segment(text), (letter) => letter.segment);
+    return { language, letters };
+  });
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let phraseIndex = 0;
+  // How many letters of the phrase are on the screen.
+  let typed = 0;
 
-  setInterval(() => {
-    // The hint stands still while editing, because the caret takes its size from the hint.
-    if (hint.hidden || stage.classList.contains("is-editing")) return;
-    hintIndex = (hintIndex + 1) % HINTS.length;
-    [hint.lang, hint.textContent] = HINTS[hintIndex];
+  function typeHint(count) {
+    const { language, letters } = phrases[phraseIndex];
+    typed = Math.min(count, letters.length);
+    for (const animation of hintText.getAnimations()) animation.cancel();
+    hint.lang = language;
+    hintText.textContent = letters.slice(0, typed).join("");
+    hintText.classList.toggle("is-typing", typed < letters.length);
     fit();
-    hint.animate({ opacity: [0, 1] }, 300);
-  }, HINT_DURATION);
+  }
+
+  // Shows what the app does: someone types, and the text always fills the screen.
+  function playHint() {
+    const { length } = phrases[phraseIndex].letters;
+    let delay = HINT_PAUSE_DURATION;
+    if (hint.hidden || stage.classList.contains("is-editing")) {
+      // Nobody sees the hint now, so look again later.
+    } else if (typed === length) {
+      hintText.animate({ opacity: [1, 0] }, { duration: HINT_FADE_DURATION, fill: "forwards" });
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+      typed = 0;
+      delay = HINT_FADE_DURATION;
+    } else if (reducedMotion.matches) {
+      typeHint(length);
+    } else {
+      const size = () => parseFloat(frame.style.getPropertyValue("--size"));
+      const before = size();
+      typeHint(typed + 1);
+      // The size changes in steps, and the zoom makes the steps smooth.
+      if (typed > 1) hintText.animate({ scale: [before / size(), 1] }, { duration: HINT_ZOOM_DURATION, easing: "ease-out" });
+      if (typed < length) delay = HINT_LETTER_DURATION;
+    }
+    setTimeout(playHint, delay);
+  }
 
   // ---- Start ----
 
@@ -289,6 +329,7 @@
   message.textContent = initial.replace(/\r\n?/g, "\n");
   showTheme(root.dataset.theme);
   fit();
+  playHint();
 
   // The size depends only on the text and the frame, so this covers window resizes, rotation, and the keyboard.
   new ResizeObserver(fit).observe(frame, { box: "border-box" });

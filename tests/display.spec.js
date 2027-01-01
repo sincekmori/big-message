@@ -115,7 +115,7 @@ test("an empty message shows a hint that never reaches the URL", async ({ page }
   await open(page);
   const hint = page.locator("#hint");
   await expect(hint).toBeVisible();
-  await expect(hint).toHaveText("Type a message");
+  await expect(hint).toHaveText(/^B/);
   expect(await messageText(page)).toBe("");
   const faint = await hint.evaluate((element) => getComputedStyle(element).color);
   const normal = await page.locator("#message").evaluate((element) => getComputedStyle(element).color);
