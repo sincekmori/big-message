@@ -368,8 +368,19 @@ dialog {
   color: var(--accent);
 }
 
+/* The brand rules of GitHub ask for its logo in black or white. It is a filled shape, unlike the Lucide icons. */
+.about .repository {
+  margin: 40px auto 0;
+  color: light-dark(#000000, #ffffff);
+}
+
+.repository .icon {
+  fill: currentColor;
+  stroke: none;
+}
+
 .credit {
-  margin: 40px 0 0;
+  margin: 24px 0 0;
   color: var(--muted);
   font-size: 0.875rem;
 }

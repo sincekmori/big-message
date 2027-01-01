@@ -50,8 +50,18 @@ test("the icons and the license links load", async ({ page, request }) => {
   const links = await page
     .locator('link[rel~="icon"], link[rel="apple-touch-icon"], .credit a[href$=".txt"]')
     .evaluateAll((elements) => elements.map((element) => element.href));
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(6);
   for (const link of links) expect((await request.get(link)).ok(), link).toBe(true);
+});
+
+test("an icon below the full-screen area links to the repository", async ({ page }) => {
+  await open(page, "Hi");
+  const link = page.getByRole("link", { name: "Source code on GitHub" });
+  await expect(link).toHaveAttribute("href", "https://github.com/sincekmori/big-message");
+  const box = await link.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(page.viewportSize().height);
+  // Large enough for a finger.
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 });
 
 test("every icon-only button has a label", async ({ page }) => {

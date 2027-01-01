@@ -33,6 +33,7 @@ GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
 | `docs/app.css`, `docs/app.js` | The CSS and JavaScript of the page |
 | `docs/lean-qr.js`, `docs/LICENSE-lean-qr.txt` | The library that makes the QR code, which is `index.mjs` of [Lean QR](https://github.com/davidje13/lean-qr) 2.7.4 as it is, and its license |
 | `docs/LICENSE-lucide.txt` | The license of the Lucide icons embedded in the HTML |
+| `docs/LICENSE-octicons.txt` | The license of the GitHub icon embedded in the HTML, which is from [Octicons](https://primer.style/octicons/) |
 | `assets/readme.png` | The image at the top of this file |
 | `scripts/serve.js` | The local server for development |
 | `scripts/images.js` | The script that draws the PNG images in `docs/` and `assets/` |
@@ -102,4 +103,4 @@ Submit the sitemap directly, for example in Google Search Console.
 
 [Apache License 2.0](LICENSE)
 
-The Lucide icons in the page have [a license of their own](docs/LICENSE-lucide.txt), and so does [Lean QR](docs/LICENSE-lean-qr.txt).
+The Lucide icons in the page have [a license of their own](docs/LICENSE-lucide.txt), and so do [the GitHub icon](docs/LICENSE-octicons.txt) and [Lean QR](docs/LICENSE-lean-qr.txt).
