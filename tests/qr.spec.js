@@ -55,6 +55,7 @@ test("the QR code can be read on a dark page", async ({ page, baseURL }) => {
 test("the QR code fills the screen and never sticks out", async ({ page }) => {
   await open(page, "Hello");
   await showButton(page).click();
+  await expect(code(page)).toBeVisible();
   const screen = page.viewportSize();
   expect(await page.locator("#qr").boundingBox()).toEqual({ x: 0, y: 0, ...screen });
   const box = await code(page).boundingBox();
