@@ -45,23 +45,35 @@ test("pictures explain the app below the full-screen area", async ({ page }) => 
   expect(positions.pageWidth).toBe(positions.windowWidth);
 });
 
-test("the icons and the license links load", async ({ page, request }) => {
+test("the icons load", async ({ page, request }) => {
   await open(page);
   const links = await page
-    .locator('link[rel~="icon"], link[rel="apple-touch-icon"], .credit a[href$=".txt"]')
+    .locator('link[rel~="icon"], link[rel="apple-touch-icon"]')
     .evaluateAll((elements) => elements.map((element) => element.href));
-  expect(links).toHaveLength(6);
+  expect(links).toHaveLength(3);
   for (const link of links) expect((await request.get(link)).ok(), link).toBe(true);
 });
 
-test("an icon below the full-screen area links to the repository", async ({ page }) => {
+test("one link leads to the licenses of everything in the page", async ({ page }) => {
+  await open(page);
+  await page.getByRole("link", { name: "Licenses" }).click();
+  for (const owner of ["Lucide Icons and Contributors", "Cole Bemis", "GitHub Inc.", "David Evans"]) {
+    await expect(page.locator("body")).toContainText(owner);
+  }
+});
+
+test("an icon in the top right corner opens the repository and leaves the message on the screen", async ({ page, context }) => {
+  await context.route("https://github.com/**", (route) => route.fulfill({ body: "The repository" }));
   await open(page, "Hi");
   const link = page.getByRole("link", { name: "Source code on GitHub" });
-  await expect(link).toHaveAttribute("href", "https://github.com/sincekmori/big-message");
   const box = await link.boundingBox();
-  expect(box.y).toBeGreaterThanOrEqual(page.viewportSize().height);
-  // Large enough for a finger.
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBe(page.viewportSize().width - 12);
+  expect(box.y).toBe(8);
+
+  const opened = context.waitForEvent("page");
+  await link.click();
+  await expect(await opened).toHaveURL("https://github.com/sincekmori/big-message");
+  await expect(page.locator("#message")).toHaveText("Hi");
 });
 
 test("every icon-only button has a label", async ({ page }) => {

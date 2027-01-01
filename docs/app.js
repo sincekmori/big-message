@@ -299,7 +299,7 @@
   }
 
   qrButton.addEventListener("click", async () => {
-    // Lean QR 2.7.4, MIT License. See LICENSE-lean-qr.txt. Most visits do not need it, so it loads here.
+    // Lean QR 2.7.4, MIT License. See LICENSES.txt. Most visits do not need it, so it loads here.
     const { generate } = await import("./lean-qr.js");
     generate(shareUrl()).toCanvas(qrCode, { off: [255, 255, 255] });
     qr.showModal();

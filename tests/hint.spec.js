@@ -73,10 +73,10 @@ test("a message is laid out in its own direction", async ({ page }) => {
   await expect(message).toHaveCSS("direction", "rtl");
 });
 
-test("the page shows no words besides its name and its credit", async ({ page }) => {
+test("the page shows no words besides its name and the link to the licenses", async ({ page }) => {
   await open(page, "Hi");
   const words = await page.evaluate(() => document.body.innerText.split(/\s*\n\s*/).filter(Boolean));
-  expect(words).toEqual(["Hi", "Big Message", "Lucide · ISC License", "Octicons · MIT License", "Lean QR · MIT License"]);
+  expect(words).toEqual(["Hi", "Big Message", "Licenses"]);
   // A tooltip would be in one language too.
   await expect(page.locator("body [title]")).toHaveCount(0);
 });
