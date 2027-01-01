@@ -7,19 +7,13 @@
   const URL_SYNC_DELAY = 300;
   // How long the copy button shows the check icon, in ms.
   const COPIED_DURATION = 2000;
-  // The pace of the hint, in ms: the time for one letter, the zoom to its new size, the pause after a phrase,
-  // and the fade before the next one.
-  const HINT_LETTER_DURATION = 140;
-  const HINT_ZOOM_DURATION = 100;
-  const HINT_PAUSE_DURATION = 1400;
-  const HINT_FADE_DURATION = 300;
   // A QR code cannot hold more characters than this.
   const QR_MAX_LENGTH = 2953;
   // The visual viewport has to be this much shorter than the window, in px, to count as an open keyboard.
   const KEYBOARD_MIN_HEIGHT = 100;
   const TOLERANCE = 0.01;
 
-  // The page has no language of its own, so the hint types "big message" in all of these, one after another.
+  // The page has no language of its own, so the hint says "big message" in all of these, one after another.
   // English and Japanese come first, and the others follow by their number of internet users.
   // A zero-width space marks where a phrase without spaces may wrap.
   const HINTS = [
@@ -49,7 +43,6 @@
   const frame = document.getElementById("frame");
   const message = document.getElementById("message");
   const hint = document.getElementById("hint");
-  const hintText = document.getElementById("hint-text");
   const copyButton = document.getElementById("copy");
   const qrButton = document.getElementById("show-qr");
   const qr = document.getElementById("qr");
@@ -209,8 +202,6 @@
 
   message.addEventListener("focus", () => {
     stage.classList.add("is-editing");
-    // The caret takes its size from the hint, so finish the phrase instead of stopping halfway.
-    typeHint(Infinity);
     syncViewport();
   });
 
@@ -342,57 +333,31 @@
 
   // ---- Hint ----
 
-  // Split into letters as a reader sees them, so that an accent or a vowel sign is not typed on its own.
-  const phrases = HINTS.map(([language, text]) => {
-    const letters = Array.from(new Intl.Segmenter(language).segment(text), (letter) => letter.segment);
-    return { language, letters };
-  });
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  let phraseIndex = 0;
-  // How many letters of the phrase are on the screen.
-  let typed = 0;
+  let hintIndex = 0;
 
-  function typeHint(count) {
-    const { language, letters } = phrases[phraseIndex];
-    typed = Math.min(count, letters.length);
-    for (const animation of hintText.getAnimations()) animation.cancel();
+  // Shows what the app does: in every language, the text fills the screen.
+  function showHint() {
+    const [language, text] = HINTS[hintIndex];
     hint.lang = language;
-    hintText.textContent = letters.slice(0, typed).join("");
-    hintText.classList.toggle("is-typing", typed < letters.length);
+    hint.textContent = text;
     fit();
   }
 
-  // Shows what the app does: someone types, and the text always fills the screen.
-  function playHint() {
-    const { length } = phrases[phraseIndex].letters;
-    let delay = HINT_PAUSE_DURATION;
-    if (hint.hidden || stage.classList.contains("is-editing")) {
-      // Nobody sees the hint now, so look again later.
-    } else if (typed === length) {
-      hintText.animate({ opacity: [1, 0] }, { duration: HINT_FADE_DURATION, fill: "forwards" });
-      phraseIndex = (phraseIndex + 1) % phrases.length;
-      typed = 0;
-      delay = HINT_FADE_DURATION;
-    } else if (reducedMotion.matches) {
-      typeHint(length);
-    } else {
-      const size = () => parseFloat(frame.style.getPropertyValue("--size"));
-      const before = size();
-      typeHint(typed + 1);
-      // The size changes in steps, and the zoom makes the steps smooth.
-      if (typed > 1) hintText.animate({ scale: [before / size(), 1] }, { duration: HINT_ZOOM_DURATION, easing: "ease-out" });
-      if (typed < length) delay = HINT_LETTER_DURATION;
-    }
-    setTimeout(playHint, delay);
-  }
+  // The animation in app.css fades every phrase in and out. Nothing is visible between two rounds,
+  // so the next phrase takes over there. While the hint is hidden, the animation does not run.
+  hint.addEventListener("animationiteration", (event) => {
+    // The caret is a pseudo-element with an animation of its own, and its events arrive here too.
+    if (event.pseudoElement) return;
+    hintIndex = (hintIndex + 1) % HINTS.length;
+    showHint();
+  });
 
   // ---- Start ----
 
   message.textContent = decodeMessage(new URLSearchParams(location.search).get("message") ?? "");
   showTheme(root.dataset.theme);
-  fit();
+  showHint();
   checkQrLength();
-  playHint();
 
   // The size depends only on the text and the frame, so this covers window resizes, rotation, and the keyboard.
   new ResizeObserver(fit).observe(frame, { box: "border-box" });

@@ -13,7 +13,7 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - A button shows the URL as a QR code, so that people nearby can open the message on their own device.
   The page draws the QR code by itself and sends the URL to nobody.
 - The page has no display language.
-  The controls and the short guide are pictures, and the placeholder types "big message" in 19 languages, one after another.
+  The controls and the short guide are pictures, and the placeholder says "big message" in 19 languages, one after another.
 - On a tall screen, a button turns the message sideways, so that it can use the longer side even when the device does not rotate the screen.
 - The theme follows the system.
   A button opens a small menu for those who want it to be always light or always dark.

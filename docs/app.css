@@ -209,27 +209,34 @@ svg {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  /* Calm, because the text is as large as the screen: 1.5 seconds to appear, 3 to read, and 1.5 to disappear.
+     app.js changes the phrase after every round. */
+  animation: fade 6s ease-in-out infinite;
 }
 
 .stage.is-editing .hint {
   visibility: hidden;
+  animation: none;
 }
 
-/* app.js zooms this element. The hint around it keeps its size, so that it can be measured at any time. */
-.hint-text {
-  display: block;
+@keyframes fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  25%,
+  75% {
+    opacity: 1;
+  }
 }
 
 /* The caret of the hint. */
-.hint-text::after {
+.hint::after {
   content: "";
   margin-inline-start: 0.03em;
   border-inline-end: 0.04em solid var(--accent);
-  animation: blink 1s step-end infinite;
-}
-
-.hint-text.is-typing::after {
-  animation: none;
+  animation: blink 2s ease-in-out infinite;
 }
 
 @keyframes blink {

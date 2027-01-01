@@ -1,111 +1,78 @@
 import { expect, test } from "@playwright/test";
 import { expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
 
-// The same as HINT_LETTER_DURATION in docs/app.js.
-const LETTER_DURATION = 140;
-// Longer than one phrase with its pause and its fade.
-const PHRASE_DURATION = 5000;
+// One round of the hint in ms, as in docs/app.css: it appears, stays, and disappears.
+const ROUND = 6000;
 const LANGUAGES = [
   "en", "ja", "zh-Hans", "es", "ar", "id", "pt-BR", "fr", "ru", "de",
   "vi", "tr", "fa", "th", "it", "ko", "pl", "zh-Hant", "he",
 ];
 
-// Stops the time, so that the hint changes only when the test says so.
-test.beforeEach(async ({ page }) => {
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1000);
-});
-
-// Notes every step of the hint while the clock runs.
-async function record(page, duration) {
-  await page.evaluate(() => {
-    const frame = document.getElementById("frame");
-    const hint = document.getElementById("hint");
-    window.steps = [];
-    const note = () => {
-      const outer = frame.getBoundingClientRect();
-      const inner = hint.getBoundingClientRect();
-      window.steps.push({
-        language: hint.lang,
-        text: hint.textContent,
-        direction: getComputedStyle(hint).direction,
-        isInside: inner.width <= outer.width + 0.01 && inner.height <= outer.height + 0.01,
-      });
-    };
-    note();
-    new MutationObserver(note).observe(hint, { childList: true, subtree: true });
-  });
-  await page.clock.runFor(duration);
-  return page.evaluate(() => window.steps);
+// Stops the hint at the given time in ms and returns how visible it is, from 0 to 1.
+function seek(page, time) {
+  return page.locator("#hint").evaluate((hint, currentTime) => {
+    const [animation] = hint.getAnimations();
+    animation.pause();
+    animation.currentTime = currentTime;
+    return Number(getComputedStyle(hint).opacity);
+  }, time);
 }
 
-test("the hint is typed letter by letter and always fills the screen", async ({ page }) => {
+const isRunning = (page) => page.locator("#hint").evaluate((hint) => hint.getAnimations().length > 0);
+
+test("the hint appears slowly, stays, and disappears slowly", async ({ page }) => {
   await open(page);
-  const hint = page.locator("#hint");
-  const phrase = "Big message";
-  for (let count = 1; count <= phrase.length; count++) {
-    expect(await hint.textContent()).toBe(phrase.slice(0, count));
-    await expectLargestFit(page, "#hint");
-    await page.clock.runFor(LETTER_DURATION);
+  await expect(page.locator("#hint")).toHaveText("Big message");
+  expect(await seek(page, 0)).toBe(0);
+  for (const time of [500, 1000, ROUND - 1000, ROUND - 500]) {
+    const opacity = await seek(page, time);
+    expect(opacity, `at ${time} ms`).toBeGreaterThan(0.1);
+    expect(opacity, `at ${time} ms`).toBeLessThan(0.9);
   }
+  for (const time of [1500, 3000, 4500]) expect(await seek(page, time), `at ${time} ms`).toBe(1);
 });
 
-test("the hint goes through 19 languages and starts over", async ({ page }) => {
+test("the hint goes through 19 languages, fills the screen in each, and starts over", async ({ page }) => {
   await open(page);
-  const steps = await record(page, PHRASE_DURATION * LANGUAGES.length);
-  const phrases = [];
-  for (const step of steps) {
-    expect(step.isInside, `${step.text} stays inside the frame`).toBe(true);
-    const phrase = phrases.at(-1);
-    if (phrase?.language === step.language) {
-      expect(step.text.startsWith(phrase.text), `${step.text} continues ${phrase.text}`).toBe(true);
-      Object.assign(phrase, step);
-    } else {
-      phrases.push({ ...step });
-    }
+  const hint = page.locator("#hint");
+  const rtl = [];
+  for (const [index, language] of [...LANGUAGES, "en"].entries()) {
+    await seek(page, ROUND * (index + 0.5));
+    await expect(hint).toHaveAttribute("lang", language);
+    await expectLargestFit(page, "#hint");
+    if ((await hint.evaluate((element) => getComputedStyle(element).direction)) === "rtl") rtl.push(language);
   }
-  expect(phrases.slice(0, LANGUAGES.length + 1).map((phrase) => phrase.language)).toEqual([...LANGUAGES, "en"]);
-  const rtl = phrases.slice(0, LANGUAGES.length).filter((phrase) => phrase.direction === "rtl");
-  expect(rtl.map((phrase) => phrase.language)).toEqual(["ar", "fa", "he"]);
+  expect(rtl).toEqual(["ar", "fa", "he"]);
 
   expect(await messageText(page)).toBe("");
   expect(messageParameter(page)).toBeNull();
 });
 
-test("the hint is not typed for someone who asks for less motion", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await open(page);
-  const steps = await record(page, PHRASE_DURATION);
-  expect(steps.slice(0, 2).map((step) => step.text.replace("\u200b", ""))).toEqual(["Big message", "大きなメッセージ"]);
-});
-
 test("the hint stands still while editing and goes on afterwards", async ({ page }) => {
   await open(page);
   const hint = page.locator("#hint");
-  await page.clock.runFor(LETTER_DURATION * 2);
-  await expect(hint).toHaveText("Big");
+  await seek(page, ROUND / 2);
+  const before = await expectLargestFit(page, "#hint");
 
-  // The phrase is finished at once, because the caret takes its size from it.
+  // The caret takes its size from the phrase, so the phrase must not change now.
   await page.locator("#frame").click();
   await expect(page.locator("#message")).toBeFocused();
-  await expect(hint).toHaveText("Big message");
-  const before = await expectLargestFit(page, "#hint");
-  await page.clock.runFor(PHRASE_DURATION * 2);
-  await expect(hint).toHaveText("Big message");
+  await expect(hint).toBeHidden();
+  expect(await isRunning(page)).toBe(false);
   expect(await layout(page, "#hint")).toEqual(before);
 
   await page.keyboard.press("Escape");
   await expect(page.locator("#message")).not.toBeFocused();
-  await page.clock.runFor(PHRASE_DURATION / 2);
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveAttribute("lang", "en");
+  await seek(page, ROUND * 1.5);
   await expect(hint).toHaveAttribute("lang", "ja");
 });
 
-test("the hint does not change the size of a message", async ({ page }) => {
+test("the hint does not run behind a message", async ({ page }) => {
   await open(page, "Hi");
-  const before = await layout(page);
-  await page.clock.runFor(PHRASE_DURATION);
-  expect(await layout(page)).toEqual(before);
   await expect(page.locator("#hint")).toBeHidden();
+  expect(await isRunning(page)).toBe(false);
 });
 
 test("a message is laid out in its own direction", async ({ page }) => {
