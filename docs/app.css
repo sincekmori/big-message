@@ -216,6 +216,10 @@ svg {
 
 .stage.is-editing .hint {
   visibility: hidden;
+}
+
+.stage.is-editing .hint,
+.stage.is-editing .hint::after {
   animation: none;
 }
 

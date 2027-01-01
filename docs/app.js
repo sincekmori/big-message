@@ -346,8 +346,8 @@
   // The animation in app.css fades every phrase in and out. Nothing is visible between two rounds,
   // so the next phrase takes over there. While the hint is hidden, the animation does not run.
   hint.addEventListener("animationiteration", (event) => {
-    // The caret is a pseudo-element with an animation of its own, and its events arrive here too.
-    if (event.pseudoElement) return;
+    // The caret blinks with an animation of its own, and its events arrive here too.
+    if (event.animationName !== "fade") return;
     hintIndex = (hintIndex + 1) % HINTS.length;
     showHint();
   });
