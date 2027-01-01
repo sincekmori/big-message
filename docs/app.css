@@ -45,7 +45,6 @@ body {
   box-sizing: border-box;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  height: 100vh;
   height: 100dvh;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
@@ -73,8 +72,7 @@ body {
 }
 
 .tool {
-  box-sizing: border-box;
-  display: inline-grid;
+  display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
@@ -83,7 +81,6 @@ body {
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  font: inherit;
   cursor: pointer;
 }
 
@@ -98,11 +95,20 @@ body {
 }
 
 /* The chosen theme is read from the html element, which the script in head sets before the first paint. */
-:root:not([data-theme]) [data-theme-option="system"],
+:root[data-theme="system"] [data-theme-option="system"],
 :root[data-theme="light"] [data-theme-option="light"],
 :root[data-theme="dark"] [data-theme-option="dark"] {
   background: var(--pressed);
   color: var(--fg);
+}
+
+/* What all Lucide icons have in common. */
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .icon {
@@ -155,7 +161,6 @@ body {
   text-align: center;
   white-space: pre-wrap;
   overflow-wrap: normal;
-  word-break: normal;
   line-break: strict;
 }
 
@@ -179,7 +184,6 @@ body {
 }
 
 .hint {
-  display: none;
   color: var(--hint);
   word-break: keep-all;
   pointer-events: none;
@@ -187,11 +191,7 @@ body {
   -webkit-user-select: none;
 }
 
-.stage.is-empty .hint {
-  display: block;
-}
-
-.stage.is-empty.is-editing .hint {
+.stage.is-editing .hint {
   visibility: hidden;
 }
 
@@ -269,7 +269,7 @@ body {
   color: var(--accent);
 }
 
-.about .credit {
+.credit {
   margin: 40px 0 0;
   color: var(--muted);
   font-size: 0.875rem;

@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { MIN_FONT_SIZE, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
-
-const sentence = "The quick brown fox jumps over the lazy dog, and then it takes a long nap under the old oak tree.";
+import { LONG_TEXT, MIN_FONT_SIZE, SENTENCE, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
 
 test("a short word fills the screen", async ({ page }) => {
   await open(page, "Hi");
@@ -12,23 +10,22 @@ test("a short word fills the screen", async ({ page }) => {
 });
 
 test("a sentence wraps between words and fills the screen", async ({ page }) => {
-  await open(page, sentence);
-  expect(await messageText(page)).toBe(sentence);
+  await open(page, SENTENCE);
+  expect(await messageText(page)).toBe(SENTENCE);
   const result = await expectLargestFit(page);
   expect(result.lines).toBeGreaterThan(1);
 });
 
 test("a few paragraphs still fit without breaking a word", async ({ page }) => {
-  const text = Array(4).fill(sentence).join(" ");
+  const text = Array(4).fill(SENTENCE).join(" ");
   await open(page, text);
   expect(await messageText(page)).toBe(text);
   await expectLargestFit(page);
 });
 
 test("text that does not fit at the smallest size scrolls", async ({ page }) => {
-  const text = Array(60).fill(sentence).join(" ");
-  await open(page, text);
-  expect(await messageText(page)).toBe(text);
+  await open(page, LONG_TEXT);
+  expect(await messageText(page)).toBe(LONG_TEXT);
   const result = await layout(page);
   expect(result.size).toBe(MIN_FONT_SIZE);
   expect(result.scrollsVertically).toBe(true);
@@ -37,10 +34,7 @@ test("text that does not fit at the smallest size scrolls", async ({ page }) => 
 
   // The beginning of the text is reachable, and the frame really scrolls.
   const frame = page.locator("#frame");
-  const top = await page.evaluate(() => {
-    const frame = document.getElementById("frame");
-    return document.getElementById("message").getBoundingClientRect().top - frame.getBoundingClientRect().top;
-  });
+  const top = (await page.locator("#message").boundingBox()).y - (await frame.boundingBox()).y;
   expect(top).toBeGreaterThanOrEqual(-0.5);
   await frame.evaluate((element) => element.scrollTo(0, 500));
   expect(await frame.evaluate((element) => element.scrollTop)).toBe(500);
@@ -113,14 +107,11 @@ test("the size is calculated again when the screen changes", async ({ page }) =>
 
 test("the full-screen area is exactly as tall as the screen", async ({ page }) => {
   await open(page, "Hi");
-  const heights = await page.evaluate(() => ({
-    stage: document.getElementById("stage").getBoundingClientRect().height,
-    window: window.innerHeight,
-  }));
-  expect(heights.stage).toBe(heights.window);
+  expect((await page.locator("#stage").boundingBox()).height).toBe(page.viewportSize().height);
 });
 
 test("an empty message shows a hint that never reaches the URL", async ({ page }) => {
+  await page.clock.install();
   await open(page);
   const hint = page.locator("#hint");
   await expect(hint).toBeVisible();
@@ -136,7 +127,7 @@ test("an empty message shows a hint that never reaches the URL", async ({ page }
   await expect(hint).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(hint).toBeVisible();
-  await page.waitForTimeout(500);
+  await page.clock.runFor(500);
   expect(messageParameter(page)).toBeNull();
   expect(await messageText(page)).toBe("");
 

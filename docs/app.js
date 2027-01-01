@@ -11,7 +11,6 @@
   const HINT_DURATION = 2000;
   // The visual viewport has to be this much shorter than the window, in px, to count as an open keyboard.
   const KEYBOARD_MIN_HEIGHT = 100;
-  const STORAGE_PREFIX = "big-message:";
   const TOLERANCE = 0.01;
 
   // The page has no language of its own, so the hint takes turns in all of these.
@@ -50,18 +49,6 @@
   const fallbackUrl = document.getElementById("fallback-url");
   const themeButtons = document.querySelectorAll("[data-theme-option]");
 
-  // app.js sits next to the page, so its folder is the address of the page.
-  const shareBase = new URL(".", document.currentScript.src);
-
-  function save(key, value) {
-    try {
-      if (value === null) localStorage.removeItem(STORAGE_PREFIX + key);
-      else localStorage.setItem(STORAGE_PREFIX + key, value);
-    } catch (error) {
-      // Without storage, the choice lasts for as long as the page is open.
-    }
-  }
-
   // ---- Message text ----
 
   // Browsers disagree on how a line break typed into the element is stored:
@@ -88,7 +75,7 @@
     return serialize(message).replace(/\r\n?/g, "\n").replace(/\n+$/, "");
   }
 
-  function query(text, rest) {
+  function query(text, rest = "") {
     const parts = [];
     if (text) parts.push("message=" + encodeURIComponent(text.toWellFormed()));
     if (rest) parts.push(rest);
@@ -103,7 +90,7 @@
     const isEmpty = currentMessage() === "";
     // Measuring turns scrolling off for a moment, so remember how far a long text was scrolled.
     const scrolled = frame.scrollTop;
-    stage.classList.toggle("is-empty", isEmpty);
+    hint.hidden = !isEmpty;
     stage.classList.remove("is-breaking", "is-overflowing");
     // An empty message is sized like the hint, so that the caret matches the hint.
     const target = isEmpty ? hint : message;
@@ -125,7 +112,7 @@
     }
 
     let low = MIN_FONT_SIZE;
-    let high = Math.max(MIN_FONT_SIZE, bounds.height);
+    let high = bounds.height;
     while (high - low > 0.25) {
       const middle = (low + high) / 2;
       if (fits(middle)) low = middle;
@@ -164,28 +151,22 @@
   function syncViewport() {
     const viewport = window.visualViewport;
     const keyboardIsOpen =
-      viewport &&
       stage.classList.contains("is-editing") &&
       Math.abs(viewport.scale - 1) < 0.01 &&
       window.innerHeight - viewport.height > KEYBOARD_MIN_HEIGHT;
     if (keyboardIsOpen) {
       stage.style.setProperty("--viewport-height", viewport.height + "px");
-      stage.style.setProperty("--viewport-top", viewport.pageTop - stage.offsetTop + "px");
+      stage.style.setProperty("--viewport-top", viewport.pageTop + "px");
     } else {
       stage.style.removeProperty("--viewport-height");
       stage.style.removeProperty("--viewport-top");
     }
-    fit();
   }
 
   function startEditing() {
     message.focus();
-    const range = document.createRange();
-    range.selectNodeContents(message);
-    range.collapse(false);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
+    // Put the caret at the end of the text.
+    getSelection().collapse(message, message.childNodes.length);
   }
 
   message.addEventListener("focus", () => {
@@ -200,7 +181,10 @@
     // Editing is over, so it is now safe to replace what the browser left behind with one plain text node.
     const text = currentMessage();
     const isPlain = message.childNodes.length <= 1 && message.childElementCount === 0;
-    if (!isPlain || message.textContent !== text) message.textContent = text;
+    if (!isPlain || message.textContent !== text) {
+      message.textContent = text;
+      fit();
+    }
     syncViewport();
   });
 
@@ -236,13 +220,9 @@
     else startEditing();
   });
 
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", syncViewport);
-    window.visualViewport.addEventListener("scroll", syncViewport);
-  }
-  window.addEventListener("scroll", () => {
-    if (stage.style.getPropertyValue("--viewport-height")) syncViewport();
-  });
+  window.visualViewport.addEventListener("resize", syncViewport);
+  window.visualViewport.addEventListener("scroll", syncViewport);
+  window.addEventListener("scroll", syncViewport);
 
   // ---- Copy ----
 
@@ -250,20 +230,19 @@
 
   copyButton.addEventListener("click", async () => {
     // Read from the page, not from the address bar, so that text typed a moment ago is included.
-    const url = shareBase.origin + shareBase.pathname + query(currentMessage(), "");
+    const url = new URL(".", location) + query(currentMessage());
     try {
       await navigator.clipboard.writeText(url);
     } catch (error) {
       fallbackUrl.value = url;
       fallback.showPopover();
       fallbackUrl.focus();
-      fallbackUrl.select();
       fallbackUrl.setSelectionRange(0, url.length);
       return;
     }
     clearTimeout(copiedTimer);
     copyButton.classList.add("is-copied");
-    status.textContent = status.dataset.copied;
+    status.textContent = "Share URL copied";
     copiedTimer = setTimeout(() => {
       copyButton.classList.remove("is-copied");
       status.textContent = "";
@@ -273,8 +252,7 @@
   // ---- Theme ----
 
   function showTheme(theme) {
-    if (theme === "system") delete root.dataset.theme;
-    else root.dataset.theme = theme;
+    root.dataset.theme = theme;
     for (const button of themeButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
     }
@@ -284,7 +262,11 @@
     button.addEventListener("click", () => {
       const theme = button.dataset.themeOption;
       showTheme(theme);
-      save("theme", theme === "system" ? null : theme);
+      try {
+        localStorage.setItem("big-message:theme", theme);
+      } catch (error) {
+        // Without storage, the choice lasts for as long as the page is open.
+      }
     });
   }
 
@@ -294,7 +276,7 @@
 
   setInterval(() => {
     // The hint stands still while editing, because the caret takes its size from the hint.
-    if (!stage.classList.contains("is-empty") || stage.classList.contains("is-editing")) return;
+    if (hint.hidden || stage.classList.contains("is-editing")) return;
     hintIndex = (hintIndex + 1) % HINTS.length;
     [hint.lang, hint.textContent] = HINTS[hintIndex];
     fit();
@@ -305,10 +287,9 @@
 
   const initial = new URLSearchParams(location.search).get("message") ?? "";
   message.textContent = initial.replace(/\r\n?/g, "\n");
-  showTheme(root.dataset.theme ?? "system");
+  showTheme(root.dataset.theme);
   fit();
 
-  // Covers window resizes, rotation, and the frame changing height when the keyboard opens.
+  // The size depends only on the text and the frame, so this covers window resizes, rotation, and the keyboard.
   new ResizeObserver(fit).observe(frame, { box: "border-box" });
-  window.addEventListener("resize", fit);
 })();

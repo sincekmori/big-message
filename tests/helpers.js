@@ -1,6 +1,9 @@
 import { expect } from "@playwright/test";
 
 export const MIN_FONT_SIZE = 24;
+export const SENTENCE = "The quick brown fox jumps over the lazy dog, and then it takes a long nap under the old oak tree.";
+// Too long to fit on any screen, even at the smallest size.
+export const LONG_TEXT = Array(60).fill(SENTENCE).join(" ");
 export const SITE = "https://sincekmori.github.io/big-message/";
 
 // Opens the page with the given message in the URL.
@@ -35,32 +38,30 @@ export async function stubClipboard(page, { fails = false } = {}) {
 }
 
 export function messageText(page) {
-  return page.locator("#message").evaluate((element) => element.textContent);
+  return page.locator("#message").textContent();
 }
 
 export function messageParameter(page) {
   return new URL(page.url()).searchParams.get("message");
 }
 
-// Measures how the message is laid out inside the frame.
-export function layout(page) {
-  return page.evaluate(() => {
+// Measures how the message, or the element with the given selector, is laid out inside the frame.
+export function layout(page, selector = "#message") {
+  return page.locator(selector).evaluate((element) => {
     const frame = document.getElementById("frame");
-    const message = document.getElementById("message");
     const outer = frame.getBoundingClientRect();
-    const inner = message.getBoundingClientRect();
-    const style = getComputedStyle(message);
+    const inner = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
     const size = parseFloat(style.fontSize);
 
-    // Would the message still fit if the font were one pixel larger?
-    const current = frame.style.getPropertyValue("--size");
-    frame.style.setProperty("--size", size + 1 + "px");
-    const larger = message.getBoundingClientRect();
-    frame.style.setProperty("--size", current);
+    // Would the text still fit if the font were one pixel larger?
+    element.style.fontSize = size + 1 + "px";
+    const larger = element.getBoundingClientRect();
+    element.style.fontSize = "";
 
     // A word is broken when its letters do not all sit on one line.
     const brokenWords = [];
-    const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       for (const match of node.data.matchAll(/[A-Za-z]+/g)) {
         const range = document.createRange();
@@ -87,10 +88,10 @@ export function layout(page) {
   });
 }
 
-// Checks that the message is as large as it can be without leaving the frame.
-export async function expectLargestFit(page) {
-  const result = await layout(page);
-  expect(result.isInside, "the message stays inside the frame").toBe(true);
+// Checks that the text is as large as it can be without leaving the frame.
+export async function expectLargestFit(page, selector) {
+  const result = await layout(page, selector);
+  expect(result.isInside, "the text stays inside the frame").toBe(true);
   expect(result.fitsWhenLarger, "a larger font would not fit").toBe(false);
   expect(result.size).toBeGreaterThanOrEqual(MIN_FONT_SIZE);
   expect(result.brokenWords).toEqual([]);

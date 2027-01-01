@@ -1,17 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <script>
       // Runs before the first paint so that the theme does not flicker.
-      (function () {
-        var theme = null;
-        try {
-          theme = localStorage.getItem("big-message:theme");
-        } catch (error) {}
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-      })();
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("big-message:theme") || "system";
+      } catch (error) {
+        // Without storage, the system theme stays.
+      }
     </script>
     <title>Big Message: show any message in full-screen text</title>
     <meta name="description" content="Show any message as large as your screen allows. Type it, copy the link, and hold up your phone or laptop like a sign.">
@@ -21,7 +19,6 @@
     <meta property="og:title" content="Big Message: show any message in full-screen text">
     <meta property="og:description" content="Show any message as large as your screen allows. Type it, copy the link, and hold up your phone or laptop like a sign.">
     <meta property="og:url" content="https://sincekmori.github.io/big-message/">
-    <meta property="og:locale" content="en_US">
     <meta property="og:image" content="https://sincekmori.github.io/big-message/og.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
@@ -40,24 +37,24 @@
         <!-- Icons: Lucide (lucide-static 1.98.0), ISC License. See LICENSE-lucide.txt. -->
         <div class="toolbar">
           <button class="tool" id="copy" type="button" aria-label="Copy share URL">
-            <svg class="icon icon-copy" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="icon icon-copy" viewBox="0 0 24 24" aria-hidden="true">
               <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
             </svg>
-            <svg class="icon icon-check" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </button>
           <div class="themes" role="group" aria-label="Theme">
             <button class="tool" type="button" data-theme-option="system" aria-pressed="true" aria-label="System theme">
-              <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect width="20" height="14" x="2" y="3" rx="2" />
                 <line x1="8" x2="16" y1="21" y2="21" />
                 <line x1="12" x2="12" y1="17" y2="21" />
               </svg>
             </button>
             <button class="tool" type="button" data-theme-option="light" aria-pressed="false" aria-label="Light theme">
-              <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2" />
                 <path d="M12 20v2" />
@@ -70,7 +67,7 @@
               </svg>
             </button>
             <button class="tool" type="button" data-theme-option="dark" aria-pressed="false" aria-label="Dark theme">
-              <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
               </svg>
             </button>
@@ -78,11 +75,11 @@
         </div>
         <div class="frame" id="frame">
           <div class="message" id="message" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Message" aria-placeholder="Type a message" lang="" dir="auto" spellcheck="false"></div>
-          <p class="hint" id="hint" aria-hidden="true" lang="en" dir="auto">Type a message</p>
+          <p class="hint" id="hint" aria-hidden="true" lang="en" dir="auto" hidden>Type a message</p>
         </div>
-        <p class="visually-hidden" id="status" role="status" data-copied="Share URL copied"></p>
+        <p class="visually-hidden" id="status" role="status"></p>
         <div class="fallback" id="fallback" popover>
-          <svg class="icon icon-failed" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <svg class="icon icon-failed" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
             <rect x="8" y="8" width="14" height="14" rx="2" />
             <path d="m12.5 12.5 5 5" />
@@ -95,7 +92,7 @@
         <h1>Big Message</h1>
         <ol class="steps" role="list">
           <li>
-            <svg class="step" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Tap or click the screen.">
+            <svg class="step" viewBox="0 0 24 24" role="img" aria-label="Tap or click the screen.">
               <path d="M22 14a8 8 0 0 1-8 8" />
               <path d="M18 11v-1a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
               <path d="M14 10V9a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1" />
@@ -104,11 +101,11 @@
             </svg>
           </li>
           <li>
-            <svg class="arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-            <svg class="step" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Type your message.">
+            <svg class="step" viewBox="0 0 24 24" role="img" aria-label="Type your message.">
               <path d="M10 8h.01" />
               <path d="M12 12h.01" />
               <path d="M14 8h.01" />
@@ -121,21 +118,21 @@
             </svg>
           </li>
           <li>
-            <svg class="arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-            <svg class="step" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Copy the link with the copy button.">
+            <svg class="step" viewBox="0 0 24 24" role="img" aria-label="Copy the link with the copy button.">
               <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
             </svg>
           </li>
           <li>
-            <svg class="arrow" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-            <svg class="step" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Anyone who opens the link sees the same message.">
+            <svg class="step" viewBox="0 0 24 24" role="img" aria-label="Anyone who opens the link sees the same message.">
               <path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1" />
               <path d="M22 16v-1a3 3 0 0 0-3-3h-4" />
               <circle cx="16" cy="5" r="3" />

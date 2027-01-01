@@ -1,8 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const port = 4173;
 // The same path as on GitHub Pages, so that the tests catch links that only work at the root of a host.
-const baseURL = `http://127.0.0.1:${port}/big-message/`;
+const baseURL = "http://127.0.0.1:4173/big-message/";
 
 const desktop = { viewport: { width: 1280, height: 720 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true };
@@ -16,7 +15,6 @@ export default defineConfig({
   webServer: {
     command: "bun scripts/serve.js",
     url: baseURL,
-    env: { PORT: String(port) },
     reuseExistingServer: true,
   },
   projects: [

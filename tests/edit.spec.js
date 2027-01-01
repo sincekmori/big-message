@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
+import { LONG_TEXT, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
 
 test("typing updates the URL, and the text is still there after a reload", async ({ page }) => {
   await open(page);
@@ -87,8 +87,7 @@ test("the text is not rewritten while it is being edited", async ({ page }) => {
 });
 
 test("typing in a long text does not jump back to its beginning", async ({ page }) => {
-  const sentence = "The quick brown fox jumps over the lazy dog, and then it takes a long nap under the old oak tree.";
-  await open(page, Array(60).fill(sentence).join(" "));
+  await open(page, LONG_TEXT);
   const frame = page.locator("#frame");
   await frame.evaluate((element) => element.scrollTo(0, 400));
 
@@ -101,23 +100,24 @@ test("typing in a long text does not jump back to its beginning", async ({ page 
 });
 
 test("the URL waits for the input method editor to finish", async ({ page }) => {
+  await page.clock.install();
   await open(page);
   const message = page.locator("#message");
   await page.locator("#frame").click();
 
-  await message.evaluate((element) => element.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await message.dispatchEvent("compositionstart");
   // Stands in for the letters of a conversion that is still going on.
   await page.keyboard.type("nihongo");
-  await page.waitForTimeout(600);
+  await page.clock.runFor(600);
   expect(messageParameter(page)).toBeNull();
 
-  await message.evaluate((element) => element.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true })));
+  await message.dispatchEvent("compositionend");
   await expect.poll(() => messageParameter(page)).toBe("nihongo");
 });
 
 test("the text stays above an on-screen keyboard", async ({ page }) => {
   await open(page, "Keyboard");
-  const fullHeight = await page.evaluate(() => window.innerHeight);
+  const fullHeight = page.viewportSize().height;
   const keyboardHeight = 300;
   await page.locator("#message").click();
 
@@ -128,12 +128,12 @@ test("the text stays above an on-screen keyboard", async ({ page }) => {
   }, fullHeight - keyboardHeight);
 
   const stage = page.locator("#stage");
-  await expect.poll(() => stage.evaluate((element) => element.getBoundingClientRect().height)).toBe(fullHeight - keyboardHeight);
-  const bottom = await page.locator("#message").evaluate((element) => element.getBoundingClientRect().bottom);
-  expect(bottom).toBeLessThanOrEqual(fullHeight - keyboardHeight);
+  await expect.poll(async () => (await stage.boundingBox()).height).toBe(fullHeight - keyboardHeight);
+  const box = await page.locator("#message").boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(fullHeight - keyboardHeight);
   await expectLargestFit(page);
 
   await page.keyboard.press("Escape");
-  await expect.poll(() => stage.evaluate((element) => element.getBoundingClientRect().height)).toBe(fullHeight);
+  await expect.poll(async () => (await stage.boundingBox()).height).toBe(fullHeight);
   await expectLargestFit(page);
 });

@@ -6,15 +6,14 @@ const tricky = "50% off & more? #1 + 日本語 🎉\nsecond line";
 test("copying right after typing includes the latest text", async ({ page, baseURL }) => {
   await stubClipboard(page);
   await open(page, "Old");
-  await page.locator("#message").click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type("Brand new");
+  await page.locator("#message").fill("Brand new");
   // No waiting here: the URL in the address bar has not caught up yet.
   await page.getByRole("button", { name: "Copy share URL" }).click();
   await expect.poll(() => page.evaluate(() => window.copied)).toEqual([`${baseURL}?message=Brand%20new`]);
 });
 
 test("a successful copy shows a check and tells screen readers", async ({ page }) => {
+  await page.clock.install();
   await stubClipboard(page);
   await open(page, "Hi");
   const button = page.getByRole("button", { name: "Copy share URL" });
@@ -27,7 +26,8 @@ test("a successful copy shows a check and tells screen readers", async ({ page }
   await expect(page.getByRole("status")).toHaveText("Share URL copied");
 
   // The check is temporary.
-  await expect(button.locator(".icon-copy")).toBeVisible({ timeout: 5000 });
+  await page.clock.runFor(2000);
+  await expect(button.locator(".icon-copy")).toBeVisible();
   await expect(button.locator(".icon-check")).toBeHidden();
   await expect(page.getByRole("status")).toHaveText("");
 });

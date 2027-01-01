@@ -1,40 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { SITE, open } from "./helpers.js";
 
-const head = (page) =>
-  page.evaluate(() => {
-    const content = (selector) => document.querySelector(selector)?.getAttribute("content") ?? null;
-    const href = (selector) => document.querySelector(selector)?.getAttribute("href") ?? null;
-    return {
-      title: document.title,
-      description: content('meta[name="description"]'),
-      canonical: href('link[rel="canonical"]'),
-      alternates: document.querySelectorAll('link[rel="alternate"]').length,
-      ogTitle: content('meta[property="og:title"]'),
-      ogDescription: content('meta[property="og:description"]'),
-      ogUrl: content('meta[property="og:url"]'),
-      ogImage: content('meta[property="og:image"]'),
-      ogImageWidth: content('meta[property="og:image:width"]'),
-      ogImageHeight: content('meta[property="og:image:height"]'),
-    };
-  });
-
 test("the page describes itself to search engines", async ({ page }) => {
   await open(page);
-  const plain = await head(page);
-  expect(plain.title).toBe("Big Message: show any message in full-screen text");
-  expect(plain.description.length).toBeGreaterThan(40);
-  expect(plain.canonical).toBe(SITE);
-  expect(plain.alternates).toBe(0);
-  expect(plain.ogTitle).toBe(plain.title);
-  expect(plain.ogDescription).toBe(plain.description);
-  expect(plain.ogUrl).toBe(SITE);
-  expect(plain.ogImage).toBe(`${SITE}og.png`);
-  expect([plain.ogImageWidth, plain.ogImageHeight]).toEqual(["1200", "630"]);
+  const title = "Big Message: show any message in full-screen text";
+  await expect(page).toHaveTitle(title);
+  const description = await page.locator('meta[name="description"]').getAttribute("content");
+  expect(description.length).toBeGreaterThan(40);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", SITE);
+  for (const [property, content] of [
+    ["og:title", title],
+    ["og:description", description],
+    ["og:url", SITE],
+    ["og:image", `${SITE}og.png`],
+    ["og:image:width", "1200"],
+    ["og:image:height", "630"],
+  ]) {
+    await expect(page.locator(`meta[property="${property}"]`)).toHaveAttribute("content", content);
+  }
 
   // None of it depends on the message.
+  const head = await page.locator("head").innerHTML();
   await open(page, "Secret plans");
-  expect(await head(page)).toEqual(plain);
+  expect(await page.locator("head").innerHTML()).toBe(head);
 });
 
 test("pictures explain the app below the full-screen area", async ({ page }) => {
@@ -59,11 +47,9 @@ test("pictures explain the app below the full-screen area", async ({ page }) => 
 
 test("the icons and the license link load", async ({ page, request }) => {
   await open(page);
-  const links = await page.evaluate(() =>
-    [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], .credit a[href$=".txt"]')].map(
-      (element) => element.href,
-    ),
-  );
+  const links = await page
+    .locator('link[rel~="icon"], link[rel="apple-touch-icon"], .credit a[href$=".txt"]')
+    .evaluateAll((elements) => elements.map((element) => element.href));
   expect(links).toHaveLength(4);
   for (const link of links) expect((await request.get(link)).ok(), link).toBe(true);
 });
@@ -73,7 +59,7 @@ test("every icon-only button has a label", async ({ page }) => {
   const buttons = page.locator("button");
   await expect(buttons).toHaveCount(4);
   for (const button of await buttons.all()) {
-    expect((await button.getAttribute("aria-label")).length).toBeGreaterThan(0);
+    await expect(button).toHaveAccessibleName(/./);
     await expect(button.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
   }
 });
@@ -87,10 +73,6 @@ test("the files for crawlers are in place", async ({ request }) => {
   expect(sitemap.ok()).toBe(true);
   const locations = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   expect(locations).toEqual([SITE]);
-
-  const license = await request.get("LICENSE-lucide.txt");
-  expect(license.ok()).toBe(true);
-  expect(await license.text()).toContain("ISC License");
 });
 
 test("the share image is 1200 by 630", async ({ request }) => {

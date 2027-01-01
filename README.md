@@ -8,7 +8,7 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - The text passed in `?message=` is shown in the center, at the largest font size that fits both the width and the height of the screen.
 - A click or a tap on the screen lets you edit the message in place.
 - Edits are written back to the URL, so sharing the URL shows the same message to someone else.
-- There is one page for everyone, and it has no display language.
+- The page has no display language.
   The controls and the short guide are pictures, and the placeholder takes turns in 19 languages.
 - The theme can be set to system, light, or dark.
 
