@@ -7,6 +7,7 @@ It is published at <https://sincekmori.github.io/big-message/>.
 
 - The message is shown in the center, at the largest font size that fits both the width and the height of the screen.
 - A click or a tap on the screen lets you edit the message in place.
+  On a device with a mouse, a page without a message takes what you type right away.
 - The message is kept in the `message` parameter of the URL, so sharing the URL shows the same message to someone else.
   It is written there in base64, so that the link keeps the surprise until someone opens it.
   This is not encryption, because anyone who has the link can read it.

@@ -126,7 +126,7 @@
     const { scrollLeft, scrollTop } = frame;
     hint.hidden = !isEmpty;
     stage.classList.remove("is-breaking", "is-overflowing");
-    // An empty message is sized like the hint, so that the caret matches the hint.
+    // The hint stands in for an empty message.
     const target = isEmpty ? hint : message;
     const bounds = frame.getBoundingClientRect();
     const fits = (size) => {
@@ -240,6 +240,11 @@
     if (event.key === "Escape" && !event.isComposing) message.blur();
   });
 
+  // A device with a mouse has a keyboard too, so an empty page takes what is typed without a click first.
+  // On a touch screen, only a tap opens the keyboard.
+  const hasMouse = matchMedia("(pointer: fine)").matches;
+  const isReadyToType = () => hasMouse && currentMessage() === "";
+
   // A click on the frame around the text starts editing, or ends it when editing is already going on.
   let wasEditing = false;
   frame.addEventListener("pointerdown", () => {
@@ -247,7 +252,7 @@
   });
   frame.addEventListener("click", (event) => {
     if (message.contains(event.target)) return;
-    if (wasEditing) message.blur();
+    if (wasEditing && !isReadyToType()) message.blur();
     else startEditing();
   });
 
@@ -358,6 +363,7 @@
   showTheme(root.dataset.theme);
   showHint();
   checkQrLength();
+  if (isReadyToType()) startEditing();
 
   // The size depends only on the text and the frame, so this covers window resizes, rotation, and the keyboard.
   new ResizeObserver(fit).observe(frame, { box: "border-box" });

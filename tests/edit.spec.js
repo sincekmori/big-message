@@ -1,5 +1,45 @@
 import { expect, test } from "@playwright/test";
-import { LONG_TEXT, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
+import { LONG_TEXT, expectLargestFit, hasMouse, layout, messageParameter, messageText, open } from "./helpers.js";
+
+test("with a mouse, an empty page takes what is typed without a click", async ({ page }) => {
+  await open(page);
+  test.skip(!(await hasMouse(page)), "This device has a touch screen.");
+  await expect(page.locator("#stage")).toHaveClass(/is-editing/);
+  await page.keyboard.type("Hello");
+  expect(await messageText(page)).toBe("Hello");
+  await expect(page.locator("#hint")).toBeHidden();
+  await expectLargestFit(page);
+  await expect.poll(() => messageParameter(page)).toBe("Hello");
+});
+
+test("with a mouse, clicks on an empty page do not end editing", async ({ page }) => {
+  await open(page);
+  test.skip(!(await hasMouse(page)), "This device has a touch screen.");
+  for (const position of [{ x: 10, y: 10 }, undefined, undefined]) {
+    await page.locator("#frame").click({ position });
+    await expect(page.locator("#message")).toBeFocused();
+  }
+  await page.keyboard.type("Hello");
+  expect(await messageText(page)).toBe("Hello");
+});
+
+test("on a touch screen, an empty page waits for a tap, and the next one ends editing", async ({ page }) => {
+  await open(page);
+  test.skip(await hasMouse(page), "This device has a mouse.");
+  const message = page.locator("#message");
+  await expect(message).not.toBeFocused();
+  await page.locator("#frame").tap();
+  await expect(message).toBeFocused();
+  await page.locator("#frame").tap({ position: { x: 10, y: 10 } });
+  await expect(message).not.toBeFocused();
+});
+
+test("a page with a message shows it and waits for a click", async ({ page }) => {
+  await open(page, "Hi");
+  await expect(page.locator("#message")).not.toBeFocused();
+  await page.keyboard.type("X");
+  expect(await messageText(page)).toBe("Hi");
+});
 
 test("typing updates the URL, and the text is still there after a reload", async ({ page }) => {
   await open(page);

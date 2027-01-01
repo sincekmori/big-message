@@ -124,8 +124,9 @@ test("an empty message shows a hint that never reaches the URL", async ({ page }
   // Start and stop editing without typing anything.
   await page.locator("#frame").click();
   await expect(page.locator("#message")).toBeFocused();
-  await expect(hint).toBeHidden();
+  await expect(hint).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.locator("#message")).not.toBeFocused();
   await expect(hint).toBeVisible();
   await page.clock.runFor(500);
   expect(messageParameter(page)).toBeNull();

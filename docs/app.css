@@ -214,15 +214,6 @@ svg {
   animation: fade 6s ease-in-out infinite;
 }
 
-.stage.is-editing .hint {
-  visibility: hidden;
-}
-
-.stage.is-editing .hint,
-.stage.is-editing .hint::after {
-  animation: none;
-}
-
 @keyframes fade {
   0%,
   100% {
@@ -235,7 +226,7 @@ svg {
   }
 }
 
-/* The caret of the hint. */
+/* The caret of the hint. It stands in for the real one, which would be in the middle of the phrase. */
 .hint::after {
   content: "";
   margin-inline-start: 0.03em;
@@ -247,6 +238,10 @@ svg {
   50% {
     opacity: 0;
   }
+}
+
+.hint:not([hidden]) + .message {
+  caret-color: transparent;
 }
 
 /* A dialog itself takes the focus when it opens, so that no button in it is outlined after a tap. */

@@ -18,6 +18,11 @@ export async function open(page, text) {
   await page.goto(text === undefined ? "./" : messageUrl("./", text));
 }
 
+// Whether the page can count on a keyboard that is always there. On a touch screen, only a tap opens it.
+export function hasMouse(page) {
+  return page.evaluate(() => matchMedia("(pointer: fine)").matches);
+}
+
 // Makes every access to localStorage fail, as browsers do when the reader blocks storage.
 export async function blockStorage(page) {
   await page.addInitScript(() => {

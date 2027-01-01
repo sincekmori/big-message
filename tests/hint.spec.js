@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
+import { expectLargestFit, messageParameter, messageText, open } from "./helpers.js";
 
 const LANGUAGES = [
   "en", "ja", "zh-Hans", "es", "ar", "id", "pt-BR", "fr", "ru", "de",
@@ -43,25 +43,26 @@ test("the hint goes through 19 languages, fills the screen in each, and starts o
   expect(messageParameter(page)).toBeNull();
 });
 
-test("the hint stands still while editing and goes on afterwards", async ({ page }) => {
+test("the hint goes on while editing until something is typed", async ({ page }) => {
   await open(page);
   const hint = page.locator("#hint");
-  await seek(page, 0.5);
-  const before = await expectLargestFit(page, "#hint");
-
-  // The caret takes its size from the phrase, so the phrase must not change now.
+  const message = page.locator("#message");
   await page.locator("#frame").click();
-  await expect(page.locator("#message")).toBeFocused();
-  await expect(hint).toBeHidden();
-  expect(await hint.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);
-  expect(await layout(page, "#hint")).toEqual(before);
-
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#message")).not.toBeFocused();
-  await expect(hint).toBeVisible();
-  await expect(hint).toHaveAttribute("lang", "en");
+  await expect(message).toBeFocused();
   await seek(page, 1.5);
   await expect(hint).toHaveAttribute("lang", "ja");
+  await expect(hint).toBeVisible();
+  await expectLargestFit(page, "#hint");
+
+  // Only one caret is visible: the one of the hint, and then the real one.
+  const transparent = "rgba(0, 0, 0, 0)";
+  await expect(message).toHaveCSS("caret-color", transparent);
+  await page.keyboard.type("A");
+  await expect(hint).toBeHidden();
+  await expect(message).not.toHaveCSS("caret-color", transparent);
+  await page.keyboard.press("Backspace");
+  await expect(hint).toBeVisible();
+  await expect(message).toHaveCSS("caret-color", transparent);
 });
 
 test("a message is laid out in its own direction", async ({ page }) => {
