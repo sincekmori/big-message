@@ -9,6 +9,9 @@
   --pressed: light-dark(#e2e2e8, #2b2b31);
   --accent: light-dark(#1d4ed8, #8fb0ff);
   --ok: light-dark(#15803d, #4ade80);
+  --edge-top: max(8px, env(safe-area-inset-top));
+  --edge-right: max(12px, env(safe-area-inset-right));
+  --tool-size: 44px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -45,8 +48,7 @@ body {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
-  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: var(--edge-top) var(--edge-right) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--bg);
   touch-action: manipulation;
 }
@@ -73,8 +75,8 @@ body {
 .tool {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tool-size);
+  height: var(--tool-size);
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -99,11 +101,7 @@ body {
   cursor: default;
 }
 
-/* The chosen theme is read from the html element, which the script in head sets before the first paint. */
-:root[data-theme="system"] [data-theme-option="system"],
-:root[data-theme="light"] [data-theme-option="light"],
-:root[data-theme="dark"] [data-theme-option="dark"],
-.rotate[aria-pressed="true"] {
+.tool[aria-pressed="true"] {
   background: var(--pressed);
   color: var(--fg);
 }
@@ -240,13 +238,16 @@ svg {
   }
 }
 
+/* A dialog itself takes the focus when it opens, so that no button in it is outlined after a tap. */
+dialog {
+  outline: none;
+}
+
 .qr {
   width: 100%;
   max-width: none;
   max-height: none;
   border: 0;
-  /* The dialog itself takes the focus when it opens, so that the close button is not outlined after a tap. */
-  outline: none;
   cursor: pointer;
 }
 
@@ -258,19 +259,23 @@ svg {
   image-rendering: pixelated;
 }
 
-/* The menu hangs from the theme button, which is always the last one in the toolbar.
+/* What floats above the page. */
+.themes,
+.fallback {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+/* The menu hangs 4px below the theme button, which is always the last one in the toolbar.
+   The 5px are its own padding and border, so that the icons line up with the button.
    absolute, not fixed: the menu stays at the button when the page scrolls. */
 .themes {
   position: absolute;
-  inset: calc(max(8px, env(safe-area-inset-top)) + 48px) calc(max(12px, env(safe-area-inset-right)) - 5px) auto auto;
+  inset: calc(var(--edge-top) + var(--tool-size) + 4px) calc(var(--edge-right) - 5px) auto auto;
   margin: 0;
   padding: 4px;
-  border: 1px solid var(--line);
   border-radius: 14px;
-  /* Like the QR code, the dialog itself takes the focus when it opens. */
-  outline: none;
-  background: var(--bg);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
 }
 
 .themes[open] {
@@ -286,11 +291,8 @@ svg {
   box-sizing: border-box;
   width: min(32rem, calc(100vw - 32px));
   padding: 16px;
-  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--bg);
   color: var(--fg);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
 }
 
 .fallback::backdrop {

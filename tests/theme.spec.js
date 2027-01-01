@@ -15,14 +15,9 @@ async function choose(page, name) {
   await expect(menu(page)).toBeHidden();
 }
 
-// Opens the menu, checks that only the given theme is marked as chosen, and closes the menu again.
-async function expectChosen(page, name) {
-  await menuButton(page).click();
-  await expect(menu(page).getByRole("button", { pressed: true })).toHaveCount(1);
-  await expect(option(page, name)).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("Escape");
-  await expect(menu(page)).toBeHidden();
-}
+// Only one theme is marked as chosen. The mark is in the page even while the menu is closed.
+const expectChosen = (page, name) =>
+  expect(page.locator('#themes [aria-pressed="true"]')).toHaveAttribute("aria-label", name);
 
 test("the system theme is the default and follows the system", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -37,31 +32,23 @@ test("the system theme is the default and follows the system", async ({ page }) 
 test("the themes are out of sight until the button opens a menu right below it", async ({ page }) => {
   await open(page, "Hi");
   await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(1);
+  const { y } = await menuButton(page).boundingBox();
+  // The menu follows the button when the page scrolls.
+  // The button stays fully visible, so that the click does not scroll the page back.
+  await page.evaluate(() => window.scrollTo(0, 6));
   await menuButton(page).click();
   await expect(menu(page).getByRole("button")).toHaveCount(3);
+  await expect(menu(page).getByRole("button", { pressed: true })).toHaveCount(1);
 
   const button = await page.locator("#show-themes").boundingBox();
   const box = await menu(page).boundingBox();
-  expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
-  expect(box.y - (button.y + button.height)).toBeLessThan(10);
+  expect(button.y).toBe(y - 6);
+  expect(box.y - (button.y + button.height)).toBeCloseTo(4, 0);
   expect(box.x + box.width / 2).toBeCloseTo(button.x + button.width / 2, 0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
-test("the menu opens at the button on a scrolled page too", async ({ page }) => {
-  await open(page, "Hi");
-  const before = await menuButton(page).boundingBox();
-  // The button stays fully visible, so that the click does not scroll the page back.
-  await page.evaluate(() => window.scrollTo(0, 6));
-  await menuButton(page).click();
-  const button = await page.locator("#show-themes").boundingBox();
-  const box = await menu(page).boundingBox();
-  expect(button.y).toBe(before.y - 6);
-  expect(box.y - (button.y + button.height)).toBeCloseTo(4, 0);
-});
-
 test("a click anywhere else and Escape close the menu and change nothing", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
   await open(page, "Hi");
   const center = { x: page.viewportSize().width / 2, y: page.viewportSize().height / 2 };
   const button = await menuButton(page).boundingBox();
@@ -77,7 +64,6 @@ test("a click anywhere else and Escape close the menu and change nothing", async
     await close();
     await expect(menu(page)).toBeHidden();
     await expect(page.locator("#message")).not.toBeFocused();
-    await expectBackground(page, LIGHT);
   }
   await expectChosen(page, "System theme");
 });

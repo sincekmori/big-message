@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SITE, TALL, open } from "./helpers.js";
+import { SITE, open } from "./helpers.js";
 
 test("the page describes itself to search engines", async ({ page }) => {
   await open(page);
@@ -55,15 +55,12 @@ test("the icons and the license links load", async ({ page, request }) => {
 });
 
 test("every icon-only button has a label", async ({ page }) => {
-  // The rotate button is there only on a tall screen.
-  await page.setViewportSize(TALL);
   await open(page);
-  // The theme buttons are on the screen only while the menu is open.
-  await page.getByRole("button", { name: "Change theme" }).click();
-  const buttons = page.locator("#stage button, #themes button");
-  await expect(buttons).toHaveCount(7);
+  // This includes the buttons that are not on the screen now.
+  const buttons = page.locator("button");
+  await expect(buttons).toHaveCount(8);
   for (const button of await buttons.all()) {
-    await expect(button).toHaveAccessibleName(/./);
+    await expect(button).toHaveAttribute("aria-label", /./);
     await expect(button.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
   }
 });
