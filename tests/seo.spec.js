@@ -64,11 +64,7 @@ test("every icon-only button has a label", async ({ page }) => {
   }
 });
 
-test("the files for crawlers are in place", async ({ request }) => {
-  const robots = await request.get("robots.txt");
-  expect(robots.ok()).toBe(true);
-  expect(await robots.text()).toContain(`Sitemap: ${SITE}sitemap.xml`);
-
+test("the sitemap lists the page", async ({ request }) => {
   const sitemap = await request.get("sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const locations = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);

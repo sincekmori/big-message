@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sincekmori.github.io/big-message/sitemap.xml

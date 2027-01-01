@@ -84,9 +84,8 @@ gh repo edit sincekmori/big-message --visibility public --accept-visibility-chan
 gh api -X POST repos/sincekmori/big-message/pages -f "source[branch]=main" -f "source[path]=/docs"
 ```
 
-`docs/robots.txt` is served at `https://sincekmori.github.io/big-message/robots.txt`.
-Crawlers read only `/robots.txt` at the root of a host, so they do not read this file.
-To tell a search engine about `sitemap.xml`, submit it directly, for example in Google Search Console.
+Search engines do not find `docs/sitemap.xml` by themselves, because they look for `robots.txt` only at the root of a host.
+Submit the sitemap directly, for example in Google Search Console.
 
 ## License
 
