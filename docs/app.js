@@ -83,26 +83,10 @@
 
   // ---- Message in the URL ----
 
-  // The URL does not give the message away before someone opens it. This is a surprise, not a secret:
-  // anyone who has the URL can open it and read the message.
-
-  // Mixes each byte with a hash (FNV-1a) of the mixed bytes before it, turns the order around, and undoes the mixing.
-  // So every letter changes the whole result, and scrambling twice gives back the original.
-  function scramble(bytes) {
-    const mix = (input, isUndoing) => {
-      let hash = 0x811c9dc5;
-      return input.map((byte) => {
-        const result = byte ^ (hash >>> 24);
-        hash = Math.imul(hash ^ (isUndoing ? byte : result), 0x01000193);
-        return result;
-      });
-    };
-    return mix(mix(bytes, false).reverse(), true);
-  }
-
-  // The result is base64url, which needs no escaping in a URL.
+  // The message is written in base64url, so that the URL does not give it away before someone opens it.
+  // This is a surprise, not a secret: anyone who has the URL can read the message.
   function encodeMessage(text) {
-    const bytes = scramble(new TextEncoder().encode(text));
+    const bytes = new TextEncoder().encode(text);
     const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
     return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   }
@@ -111,18 +95,19 @@
     try {
       const binary = atob(code.replaceAll("-", "+").replaceAll("_", "/"));
       const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-      return new TextDecoder("utf-8", { fatal: true }).decode(scramble(bytes));
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch (error) {
       // The URL is damaged or was written by hand. Start with an empty message instead of random characters.
       return "";
     }
   }
 
-  function query(text, rest = "") {
-    const parts = [];
-    if (text) parts.push("message=" + encodeMessage(text));
-    if (rest) parts.push(rest);
-    return parts.length ? "?" + parts.join("&") : "";
+  // Returns the URL with the message in it, or without the parameter if the message is empty.
+  function withMessage(base, text) {
+    const url = new URL(base);
+    if (text) url.searchParams.set("message", encodeMessage(text));
+    else url.searchParams.delete("message");
+    return url.href;
   }
 
   // ---- Font size ----
@@ -175,11 +160,8 @@
     clearTimeout(syncTimer);
     if (isComposing || !hasUnsyncedInput) return;
     hasUnsyncedInput = false;
-    const text = currentMessage();
-    const others = new URLSearchParams(location.search);
-    others.delete("message");
     try {
-      history.replaceState(history.state, "", location.pathname + query(text, others.toString()) + location.hash);
+      history.replaceState(history.state, "", withMessage(location, currentMessage()));
     } catch (error) {
       // Some browsers refuse a URL that is too long or updates that come too often. The message stays editable.
     }
@@ -275,7 +257,7 @@
 
   copyButton.addEventListener("click", async () => {
     // Read from the page, not from the address bar, so that text typed a moment ago is included.
-    const url = new URL(".", location) + query(currentMessage());
+    const url = withMessage(new URL(".", location), currentMessage());
     try {
       await navigator.clipboard.writeText(url);
     } catch (error) {
@@ -373,8 +355,7 @@
 
   // ---- Start ----
 
-  const initial = decodeMessage(new URLSearchParams(location.search).get("message") ?? "");
-  message.textContent = initial.replace(/\r\n?/g, "\n");
+  message.textContent = decodeMessage(new URLSearchParams(location.search).get("message") ?? "");
   showTheme(root.dataset.theme);
   fit();
   playHint();

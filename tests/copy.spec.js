@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { encodeMessage, messageText, open, stubClipboard } from "./helpers.js";
+import { messageText, messageUrl, open, stubClipboard } from "./helpers.js";
 
 const tricky = "50% off & more? #1 + 日本語 🎉\nsecond line";
 
@@ -9,7 +9,7 @@ test("copying right after typing includes the latest text", async ({ page, baseU
   await page.locator("#message").fill("Brand new");
   // No waiting here: the URL in the address bar has not caught up yet.
   await page.getByRole("button", { name: "Copy share URL" }).click();
-  await expect.poll(() => page.evaluate(() => window.copied)).toEqual([`${baseURL}?message=${encodeMessage("Brand new")}`]);
+  await expect.poll(() => page.evaluate(() => window.copied)).toEqual([messageUrl(baseURL, "Brand new")]);
 });
 
 test("a successful copy shows a check and tells screen readers", async ({ page }) => {
@@ -36,7 +36,7 @@ test("the share URL opens the same message", async ({ page, baseURL }) => {
   await stubClipboard(page);
   await open(page, tricky);
   await page.getByRole("button", { name: "Copy share URL" }).click();
-  await expect.poll(() => page.evaluate(() => window.copied)).toEqual([`${baseURL}?message=${encodeMessage(tricky)}`]);
+  await expect.poll(() => page.evaluate(() => window.copied)).toEqual([messageUrl(baseURL, tricky)]);
   const [url] = await page.evaluate(() => window.copied);
 
   await page.goto(url);
@@ -52,9 +52,9 @@ test("a failed copy shows the URL selected, ready to copy by hand", async ({ pag
   const field = page.getByLabel("Could not copy. Copy this URL yourself.");
   await expect(field).toBeVisible();
   await expect(field).toBeFocused();
-  await expect(field).toHaveValue(`${baseURL}?message=${encodeMessage("Hi there")}`);
+  await expect(field).toHaveValue(messageUrl(baseURL, "Hi there"));
   const selected = await field.evaluate((element) => element.value.slice(element.selectionStart, element.selectionEnd));
-  expect(selected).toBe(`${baseURL}?message=${encodeMessage("Hi there")}`);
+  expect(selected).toBe(messageUrl(baseURL, "Hi there"));
   await expect(button.locator(".icon-check")).toBeHidden();
 
   await page.keyboard.press("Escape");
@@ -67,5 +67,5 @@ test("the URL reaches the real clipboard", async ({ page, context, browserName, 
   await open(page, "Clipboard");
   await page.getByRole("button", { name: "Copy share URL" }).click();
   await expect(page.getByRole("status")).toHaveText("Share URL copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}?message=${encodeMessage("Clipboard")}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(messageUrl(baseURL, "Clipboard"));
 });

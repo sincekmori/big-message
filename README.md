@@ -8,8 +8,8 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - The message is shown in the center, at the largest font size that fits both the width and the height of the screen.
 - A click or a tap on the screen lets you edit the message in place.
 - The message is kept in the `message` parameter of the URL, so sharing the URL shows the same message to someone else.
-  It is scrambled there, so that the link keeps the surprise until someone opens it.
-  This is not encryption, because anyone who has the link can open it.
+  It is written there in base64, so that the link keeps the surprise until someone opens it.
+  This is not encryption, because anyone who has the link can read it.
 - The page has no display language.
   The controls and the short guide are pictures, and the placeholder types "big message" in 19 languages, one after another.
 - On a tall screen, a button turns the message sideways, so that it can use the longer side even when the device does not rotate the screen.
