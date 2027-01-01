@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { LONG_TEXT, expectLargestFit, layout, messageParameter, messageText, open } from "./helpers.js";
+import { LONG_TEXT, expectLargestFit, layout, messageParameter, messageText, open, stubClipboard } from "./helpers.js";
 
 // A place in the frame that is not on the text.
 const OUTSIDE = { position: { x: 10, y: 10 } };
@@ -17,6 +17,31 @@ test("with a mouse, a click on an empty page does not end editing", async ({ pag
   await open(page);
   await page.locator("#frame").click(OUTSIDE);
   await expect(page.locator("#message")).toBeFocused();
+});
+
+test("with a mouse, an empty page still takes what is typed after a button is clicked", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "This device has a touch screen.");
+  await stubClipboard(page);
+  await open(page);
+  const click = (name) => page.getByRole("button", { name }).click();
+  const uses = [
+    () => click("Copy share URL"),
+    async () => {
+      await click("Change theme");
+      await click("Dark theme");
+    },
+    async () => {
+      await click("Show QR code");
+      await page.locator("#qr-code").click();
+    },
+  ];
+  for (const use of uses) {
+    await use();
+    await expect(page.locator("#message")).toBeFocused();
+    await page.keyboard.type("A");
+    expect(await messageText(page)).toBe("A");
+    await page.keyboard.press("Backspace");
+  }
 });
 
 test("on a touch screen, an empty page waits for a tap, and the next one ends editing", async ({ page, hasTouch }) => {

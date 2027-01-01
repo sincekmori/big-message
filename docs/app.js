@@ -43,6 +43,7 @@
   const frame = document.getElementById("frame");
   const message = document.getElementById("message");
   const hint = document.getElementById("hint");
+  const toolbar = document.getElementById("toolbar");
   const copyButton = document.getElementById("copy");
   const qrButton = document.getElementById("show-qr");
   const qr = document.getElementById("qr");
@@ -255,6 +256,12 @@
     if (message.contains(event.target)) return;
     if (wasEditing && !isReadyToType()) message.blur();
     else startEditing();
+  });
+
+  // An empty page stays ready for typing when a button is clicked, because the button does not take the focus.
+  // The theme menu and the QR code give the focus back when they close.
+  toolbar.addEventListener("mousedown", (event) => {
+    if (isReadyToType()) event.preventDefault();
   });
 
   window.visualViewport.addEventListener("resize", syncViewport);
