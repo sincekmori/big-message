@@ -58,7 +58,9 @@
   const status = document.getElementById("status");
   const fallback = document.getElementById("fallback");
   const fallbackUrl = document.getElementById("fallback-url");
-  const themeButtons = document.querySelectorAll("[data-theme-option]");
+  const themesButton = document.getElementById("show-themes");
+  const themes = document.getElementById("themes");
+  const themeOptions = document.querySelectorAll("[data-theme-option]");
 
   // ---- Message text ----
 
@@ -316,14 +318,19 @@
 
   function showTheme(theme) {
     root.dataset.theme = theme;
-    for (const button of themeButtons) {
-      button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
+    for (const option of themeOptions) {
+      option.setAttribute("aria-pressed", String(option.dataset.themeOption === theme));
     }
   }
 
-  for (const button of themeButtons) {
-    button.addEventListener("click", () => {
-      const theme = button.dataset.themeOption;
+  themesButton.addEventListener("click", () => themes.showModal());
+
+  // A click anywhere closes the menu, and a click on a theme also chooses it.
+  themes.addEventListener("click", () => themes.close());
+
+  for (const option of themeOptions) {
+    option.addEventListener("click", () => {
+      const theme = option.dataset.themeOption;
       showTheme(theme);
       try {
         localStorage.setItem("big-message:theme", theme);

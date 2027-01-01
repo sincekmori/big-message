@@ -58,8 +58,10 @@ test("every icon-only button has a label", async ({ page }) => {
   // The rotate button is there only on a tall screen.
   await page.setViewportSize(TALL);
   await open(page);
-  const buttons = page.locator("#stage button");
-  await expect(buttons).toHaveCount(6);
+  // The theme buttons are on the screen only while the menu is open.
+  await page.getByRole("button", { name: "Change theme" }).click();
+  const buttons = page.locator("#stage button, #themes button");
+  await expect(buttons).toHaveCount(7);
   for (const button of await buttons.all()) {
     await expect(button).toHaveAccessibleName(/./);
     await expect(button.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
