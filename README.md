@@ -10,6 +10,8 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - The message is kept in the `message` parameter of the URL, so sharing the URL shows the same message to someone else.
   It is written there in base64, so that the link keeps the surprise until someone opens it.
   This is not encryption, because anyone who has the link can read it.
+- A button shows the URL as a QR code, so that people nearby can open the message on their own device.
+  The page draws the QR code by itself and sends the URL to nobody.
 - The page has no display language.
   The controls and the short guide are pictures, and the placeholder types "big message" in 19 languages, one after another.
 - On a tall screen, a button turns the message sideways, so that it can use the longer side even when the device does not rotate the screen.
@@ -25,6 +27,7 @@ GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
 | --- | --- |
 | `docs/index.html` | The page |
 | `docs/app.css`, `docs/app.js` | The CSS and JavaScript of the page |
+| `docs/lean-qr.js`, `docs/LICENSE-lean-qr.txt` | The library that makes the QR code, which is `index.mjs` of [Lean QR](https://github.com/davidje13/lean-qr) 2.7.4 as it is, and its license |
 | `docs/LICENSE-lucide.txt` | The license of the Lucide icons embedded in the HTML |
 | `scripts/serve.js` | The local server for development |
 | `scripts/images.js` | The script that draws the PNG images in `docs/` |
@@ -33,7 +36,7 @@ GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
 ## Development
 
 You need [Bun](https://bun.sh/).
-The only dependency is Playwright, and it is used for development only.
+The only dependencies are Playwright and jsQR, which reads the QR code in the tests, and both are used for development only.
 
 ```bash
 bun install
@@ -94,4 +97,4 @@ Submit the sitemap directly, for example in Google Search Console.
 
 [Apache License 2.0](LICENSE)
 
-The Lucide icons in the page have [a license of their own](docs/LICENSE-lucide.txt).
+The Lucide icons in the page have [a license of their own](docs/LICENSE-lucide.txt), and so does [Lean QR](docs/LICENSE-lean-qr.txt).

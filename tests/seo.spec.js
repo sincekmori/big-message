@@ -45,12 +45,12 @@ test("pictures explain the app below the full-screen area", async ({ page }) => 
   expect(positions.pageWidth).toBe(positions.windowWidth);
 });
 
-test("the icons and the license link load", async ({ page, request }) => {
+test("the icons and the license links load", async ({ page, request }) => {
   await open(page);
   const links = await page
     .locator('link[rel~="icon"], link[rel="apple-touch-icon"], .credit a[href$=".txt"]')
     .evaluateAll((elements) => elements.map((element) => element.href));
-  expect(links).toHaveLength(4);
+  expect(links).toHaveLength(5);
   for (const link of links) expect((await request.get(link)).ok(), link).toBe(true);
 });
 
@@ -58,8 +58,8 @@ test("every icon-only button has a label", async ({ page }) => {
   // The rotate button is there only on a tall screen.
   await page.setViewportSize(TALL);
   await open(page);
-  const buttons = page.locator("button");
-  await expect(buttons).toHaveCount(5);
+  const buttons = page.locator("#stage button");
+  await expect(buttons).toHaveCount(6);
   for (const button of await buttons.all()) {
     await expect(button).toHaveAccessibleName(/./);
     await expect(button.locator("svg").first()).toHaveAttribute("aria-hidden", "true");

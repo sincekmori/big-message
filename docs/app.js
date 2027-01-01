@@ -13,6 +13,8 @@
   const HINT_ZOOM_DURATION = 100;
   const HINT_PAUSE_DURATION = 1400;
   const HINT_FADE_DURATION = 300;
+  // A QR code cannot hold more characters than this.
+  const QR_MAX_LENGTH = 2953;
   // The visual viewport has to be this much shorter than the window, in px, to count as an open keyboard.
   const KEYBOARD_MIN_HEIGHT = 100;
   const TOLERANCE = 0.01;
@@ -49,6 +51,9 @@
   const hint = document.getElementById("hint");
   const hintText = document.getElementById("hint-text");
   const copyButton = document.getElementById("copy");
+  const qrButton = document.getElementById("show-qr");
+  const qr = document.getElementById("qr");
+  const qrCode = document.getElementById("qr-code");
   const rotateButton = document.getElementById("rotate");
   const status = document.getElementById("status");
   const fallback = document.getElementById("fallback");
@@ -108,6 +113,11 @@
     if (text) url.searchParams.set("message", encodeMessage(text));
     else url.searchParams.delete("message");
     return url.href;
+  }
+
+  // Reads from the page, not from the address bar, so that text typed a moment ago is included.
+  function shareUrl() {
+    return withMessage(new URL(".", location), currentMessage());
   }
 
   // ---- Font size ----
@@ -229,6 +239,7 @@
   message.addEventListener("input", () => {
     fit();
     scheduleSync();
+    checkQrLength();
   });
 
   message.addEventListener("keydown", (event) => {
@@ -256,8 +267,7 @@
   let copiedTimer = 0;
 
   copyButton.addEventListener("click", async () => {
-    // Read from the page, not from the address bar, so that text typed a moment ago is included.
-    const url = withMessage(new URL(".", location), currentMessage());
+    const url = shareUrl();
     try {
       await navigator.clipboard.writeText(url);
     } catch (error) {
@@ -275,6 +285,22 @@
       status.textContent = "";
     }, COPIED_DURATION);
   });
+
+  // ---- QR code ----
+
+  function checkQrLength() {
+    qrButton.disabled = shareUrl().length > QR_MAX_LENGTH;
+  }
+
+  qrButton.addEventListener("click", async () => {
+    // Lean QR 2.7.4, MIT License. See LICENSE-lean-qr.txt. Most visits do not need it, so it loads here.
+    const { generate } = await import("./lean-qr.js");
+    generate(shareUrl()).toCanvas(qrCode, { off: [255, 255, 255] });
+    qr.showModal();
+  });
+
+  // A click anywhere closes the QR code.
+  qr.addEventListener("click", () => qr.close());
 
   // ---- Rotation ----
 
@@ -358,6 +384,7 @@
   message.textContent = decodeMessage(new URLSearchParams(location.search).get("message") ?? "");
   showTheme(root.dataset.theme);
   fit();
+  checkQrLength();
   playHint();
 
   // The size depends only on the text and the frame, so this covers window resizes, rotation, and the keyboard.

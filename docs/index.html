@@ -45,6 +45,22 @@
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </button>
+          <button class="tool" id="show-qr" type="button" aria-haspopup="dialog" aria-label="Show QR code">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect width="5" height="5" x="3" y="3" rx="1" />
+              <rect width="5" height="5" x="16" y="3" rx="1" />
+              <rect width="5" height="5" x="3" y="16" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+              <path d="M21 21v.01" />
+              <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+              <path d="M3 12h.01" />
+              <path d="M12 3h.01" />
+              <path d="M12 16v.01" />
+              <path d="M16 12h1" />
+              <path d="M21 12v.01" />
+              <path d="M12 21v-1" />
+            </svg>
+          </button>
           <button class="tool rotate" id="rotate" type="button" aria-pressed="false" aria-label="Turn the message sideways">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5H6a2 2 0 0 0-2 2v3" />
@@ -95,6 +111,17 @@
           <input id="fallback-url" type="text" readonly aria-label="Could not copy. Copy this URL yourself.">
         </div>
       </div>
+      <dialog class="qr" id="qr" aria-label="QR code" autofocus>
+        <div class="toolbar">
+          <button class="tool" type="button" aria-label="Close">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <canvas class="qr-code" id="qr-code" role="img" aria-label="QR code of the share URL"></canvas>
+      </dialog>
       <section class="about">
         <h1>Big Message</h1>
         <ol class="steps" role="list">
@@ -147,7 +174,10 @@
             </svg>
           </li>
         </ol>
-        <p class="credit"><a href="https://lucide.dev/">Lucide</a> · <a href="LICENSE-lucide.txt">ISC License</a></p>
+        <p class="credit">
+          <a href="https://lucide.dev/">Lucide</a> · <a href="LICENSE-lucide.txt">ISC License</a><br>
+          <a href="https://qr.davidje13.com/">Lean QR</a> · <a href="LICENSE-lean-qr.txt">MIT License</a>
+        </p>
       </section>
     </main>
   </body>

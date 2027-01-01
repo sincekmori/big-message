@@ -38,10 +38,9 @@ body {
   white-space: nowrap;
 }
 
-/* The full-screen area: a toolbar row and the frame that holds the message. */
-.stage {
-  position: relative;
-  z-index: 1;
+/* The full-screen area: a toolbar row and the frame that holds the message. The QR code covers it in the same layout. */
+.stage,
+.qr[open] {
   box-sizing: border-box;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -50,6 +49,11 @@ body {
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--bg);
   touch-action: manipulation;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
 }
 
 /* While an on-screen keyboard is open, app.js pins the stage to the visual viewport. */
@@ -92,6 +96,12 @@ body {
 .tool:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.tool:disabled {
+  background: transparent;
+  color: var(--line);
+  cursor: default;
 }
 
 /* The chosen theme is read from the html element, which the script in head sets before the first paint. */
@@ -233,6 +243,24 @@ svg {
   50% {
     opacity: 0;
   }
+}
+
+.qr {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  /* The dialog itself takes the focus when it opens, so that the close button is not outlined after a tap. */
+  outline: none;
+  cursor: pointer;
+}
+
+/* One pixel of the canvas is one square of the code. The canvas is always black on white, which every reader can read. */
+.qr-code {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
 .fallback {
