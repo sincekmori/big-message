@@ -1,5 +1,7 @@
 # big-message
 
+[![A laptop that shows "Happy birthday!" and a phone that shows "GO! GO! GO!", each as large as the screen allows, next to the words "Your message, as big as your screen. Type it. Hold it up like a sign. Share it as a link."](assets/readme.png)](https://sincekmori.github.io/big-message/)
+
 A web app that shows a message as large as the screen allows.
 It is published at <https://sincekmori.github.io/big-message/>.
 
@@ -31,8 +33,9 @@ GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
 | `docs/app.css`, `docs/app.js` | The CSS and JavaScript of the page |
 | `docs/lean-qr.js`, `docs/LICENSE-lean-qr.txt` | The library that makes the QR code, which is `index.mjs` of [Lean QR](https://github.com/davidje13/lean-qr) 2.7.4 as it is, and its license |
 | `docs/LICENSE-lucide.txt` | The license of the Lucide icons embedded in the HTML |
+| `assets/readme.png` | The image at the top of this file |
 | `scripts/serve.js` | The local server for development |
-| `scripts/images.js` | The script that draws the PNG images in `docs/` |
+| `scripts/images.js` | The script that draws the PNG images in `docs/` and `assets/` |
 | `tests/` | The Playwright tests |
 
 ## Development
@@ -55,8 +58,8 @@ bun run dev
 The local server serves `docs/` at <http://127.0.0.1:4173/big-message/>.
 It uses the same `/big-message/` path as GitHub Pages, so that a link that only works at the root of a host fails during development.
 
-`docs/og.png`, `docs/favicon.png`, and `docs/apple-touch-icon.png` are generated images that are committed to the repository.
-Draw them again only after you change their design.
+`docs/og.png`, `docs/favicon.png`, `docs/apple-touch-icon.png`, and `assets/readme.png` are generated images that are committed to the repository.
+Draw them again only after you change their design, or the look of the page that `assets/readme.png` shows.
 
 ```bash
 bun run images
