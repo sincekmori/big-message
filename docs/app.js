@@ -81,9 +81,46 @@
     return serialize(message).replace(/\r\n?/g, "\n").replace(/\n+$/, "");
   }
 
+  // ---- Message in the URL ----
+
+  // The URL does not give the message away before someone opens it. This is a surprise, not a secret:
+  // anyone who has the URL can open it and read the message.
+
+  // Mixes each byte with a hash (FNV-1a) of the mixed bytes before it, turns the order around, and undoes the mixing.
+  // So every letter changes the whole result, and scrambling twice gives back the original.
+  function scramble(bytes) {
+    const mix = (input, isUndoing) => {
+      let hash = 0x811c9dc5;
+      return input.map((byte) => {
+        const result = byte ^ (hash >>> 24);
+        hash = Math.imul(hash ^ (isUndoing ? byte : result), 0x01000193);
+        return result;
+      });
+    };
+    return mix(mix(bytes, false).reverse(), true);
+  }
+
+  // The result is base64url, which needs no escaping in a URL.
+  function encodeMessage(text) {
+    const bytes = scramble(new TextEncoder().encode(text));
+    const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+    return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  }
+
+  function decodeMessage(code) {
+    try {
+      const binary = atob(code.replaceAll("-", "+").replaceAll("_", "/"));
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+      return new TextDecoder("utf-8", { fatal: true }).decode(scramble(bytes));
+    } catch (error) {
+      // The URL is damaged or was written by hand. Start with an empty message instead of random characters.
+      return "";
+    }
+  }
+
   function query(text, rest = "") {
     const parts = [];
-    if (text) parts.push("message=" + encodeURIComponent(text.toWellFormed()));
+    if (text) parts.push("message=" + encodeMessage(text));
     if (rest) parts.push(rest);
     return parts.length ? "?" + parts.join("&") : "";
   }
@@ -336,7 +373,7 @@
 
   // ---- Start ----
 
-  const initial = new URLSearchParams(location.search).get("message") ?? "";
+  const initial = decodeMessage(new URLSearchParams(location.search).get("message") ?? "");
   message.textContent = initial.replace(/\r\n?/g, "\n");
   showTheme(root.dataset.theme);
   fit();

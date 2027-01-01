@@ -8,9 +8,26 @@ export const SENTENCE = "The quick brown fox jumps over the lazy dog, and then i
 export const LONG_TEXT = Array(60).fill(SENTENCE).join(" ");
 export const SITE = "https://sincekmori.github.io/big-message/";
 
+// The same scrambling as in docs/app.js. tests/url.spec.js checks it against fixed examples.
+function scramble(bytes) {
+  const mix = (input, isUndoing) => {
+    let hash = 0x811c9dc5;
+    return input.map((byte) => {
+      const result = byte ^ (hash >>> 24);
+      hash = Math.imul(hash ^ (isUndoing ? byte : result), 0x01000193);
+      return result;
+    });
+  };
+  return mix(mix(bytes, false).reverse(), true);
+}
+
+export function encodeMessage(text) {
+  return scramble(Buffer.from(text)).toString("base64url");
+}
+
 // Opens the page with the given message in the URL.
 export async function open(page, text) {
-  await page.goto(text === undefined ? "./" : `./?message=${encodeURIComponent(text)}`);
+  await page.goto(text === undefined ? "./" : `./?message=${encodeMessage(text)}`);
 }
 
 // Makes every access to localStorage fail, as browsers do when the reader blocks storage.
@@ -43,8 +60,10 @@ export function messageText(page) {
   return page.locator("#message").textContent();
 }
 
+// The message in the URL, or null if there is none.
 export function messageParameter(page) {
-  return new URL(page.url()).searchParams.get("message");
+  const code = new URL(page.url()).searchParams.get("message");
+  return code && scramble(Buffer.from(code, "base64url")).toString();
 }
 
 // Measures how the message, or the element with the given selector, is laid out inside the frame.
