@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open } from "./helpers.js";
+import { blockStorage, messageParameter, open } from "./helpers.js";
 
 const LIGHT = "rgb(255, 255, 255)";
 const DARK = "rgb(11, 11, 12)";
@@ -36,10 +36,6 @@ for (const [name, value, color, system] of [
     await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
     expect(await scheme(page)).toBe(value);
     expect(await background(page)).toBe(color);
-
-    // The choice is shared with the Japanese page.
-    await page.goto("ja/");
-    expect(await background(page)).toBe(color);
   });
 }
 
@@ -66,4 +62,24 @@ test("the chosen theme is applied before the page is drawn", async ({ page }) =>
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await background(page)).toBe(DARK);
+});
+
+test("everything still works when storage is not available", async ({ page }) => {
+  await blockStorage(page);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "Hi");
+
+  // The theme works for as long as the page is open.
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  expect(await background(page)).toBe(DARK);
+
+  // Editing works.
+  await page.locator("#message").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Typed");
+  await expect.poll(() => messageParameter(page)).toBe("Typed");
+
+  expect(errors).toEqual([]);
 });

@@ -7,10 +7,37 @@
   const URL_SYNC_DELAY = 300;
   // How long the copy button shows the check icon, in ms.
   const COPIED_DURATION = 2000;
+  // How long the hint stays in one language, in ms.
+  const HINT_DURATION = 2000;
   // The visual viewport has to be this much shorter than the window, in px, to count as an open keyboard.
   const KEYBOARD_MIN_HEIGHT = 100;
   const STORAGE_PREFIX = "big-message:";
   const TOLERANCE = 0.01;
+
+  // The page has no language of its own, so the hint takes turns in all of these.
+  // English and Japanese come first, and the others follow by their number of internet users.
+  // A zero-width space marks where a phrase without spaces may wrap.
+  const HINTS = [
+    ["en", "Type a message"],
+    ["ja", "メッセージを\u200b入力"],
+    ["zh-Hans", "输入\u200b消息"],
+    ["es", "Escribe un mensaje"],
+    ["ar", "اكتب رسالة"],
+    ["id", "Ketik pesan"],
+    ["pt-BR", "Digite uma mensagem"],
+    ["fr", "Écrivez un message"],
+    ["ru", "Введите сообщение"],
+    ["de", "Nachricht schreiben"],
+    ["vi", "Nhập tin nhắn"],
+    ["tr", "Mesaj yaz"],
+    ["fa", "پیام بنویسید"],
+    ["th", "พิมพ์ข้อความ"],
+    ["it", "Scrivi un messaggio"],
+    ["ko", "메시지 입력"],
+    ["pl", "Napisz wiadomość"],
+    ["zh-Hant", "輸入\u200b訊息"],
+    ["he", "הקלידו הודעה"],
+  ];
 
   const root = document.documentElement;
   const stage = document.getElementById("stage");
@@ -21,20 +48,17 @@
   const status = document.getElementById("status");
   const fallback = document.getElementById("fallback");
   const fallbackUrl = document.getElementById("fallback-url");
-  const languageLink = document.getElementById("language");
   const themeButtons = document.querySelectorAll("[data-theme-option]");
 
-  // app.js sits next to the English page, and every share URL points to that page.
+  // app.js sits next to the page, so its folder is the address of the page.
   const shareBase = new URL(".", document.currentScript.src);
-  const languageBase = new URL(languageLink.getAttribute("href"), location.href);
 
   function save(key, value) {
     try {
       if (value === null) localStorage.removeItem(STORAGE_PREFIX + key);
       else localStorage.setItem(STORAGE_PREFIX + key, value);
-      return true;
     } catch (error) {
-      return false;
+      // Without storage, the choice lasts for as long as the page is open.
     }
   }
 
@@ -128,7 +152,6 @@
     } catch (error) {
       // Some browsers refuse a URL that is too long or updates that come too often. The message stays editable.
     }
-    updateLanguageLink();
   }
 
   function scheduleSync() {
@@ -265,27 +288,24 @@
     });
   }
 
-  // ---- Language ----
+  // ---- Hint ----
 
-  // Set when the choice of language could not be saved, so that it travels in the URL instead.
-  let languageParameter = "";
+  let hintIndex = 0;
 
-  function updateLanguageLink() {
-    languageLink.href = languageBase.origin + languageBase.pathname + query(currentMessage(), languageParameter);
-  }
-
-  languageLink.addEventListener("click", () => {
-    const language = languageLink.hreflang;
-    languageParameter = save("lang", language) ? "" : "lang=" + language;
-    updateLanguageLink();
-  });
+  setInterval(() => {
+    // The hint stands still while editing, because the caret takes its size from the hint.
+    if (!stage.classList.contains("is-empty") || stage.classList.contains("is-editing")) return;
+    hintIndex = (hintIndex + 1) % HINTS.length;
+    [hint.lang, hint.textContent] = HINTS[hintIndex];
+    fit();
+    hint.animate({ opacity: [0, 1] }, 300);
+  }, HINT_DURATION);
 
   // ---- Start ----
 
   const initial = new URLSearchParams(location.search).get("message") ?? "";
   message.textContent = initial.replace(/\r\n?/g, "\n");
   showTheme(root.dataset.theme ?? "system");
-  updateLanguageLink();
   fit();
 
   // Covers window resizes, rotation, and the frame changing height when the keyboard opens.

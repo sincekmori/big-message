@@ -9,7 +9,7 @@
   --pressed: light-dark(#e2e2e8, #2b2b31);
   --accent: light-dark(#1d4ed8, #8fb0ff);
   --ok: light-dark(#15803d, #4ade80);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -105,14 +105,6 @@ body {
   color: var(--fg);
 }
 
-.language {
-  width: auto;
-  padding: 0 12px;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
 .icon {
   display: block;
   width: 22px;
@@ -167,6 +159,12 @@ body {
   line-break: strict;
 }
 
+/* Arabic letters reach far below the line, and the frame would cut them off at the usual line height. */
+.message:dir(rtl),
+.hint:dir(rtl) {
+  line-height: 1.5;
+}
+
 /* Only a word that does not fit on a line at the smallest size may break. */
 .stage.is-breaking .message,
 .stage.is-breaking .hint {
@@ -183,6 +181,7 @@ body {
 .hint {
   display: none;
   color: var(--hint);
+  word-break: keep-all;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -211,11 +210,9 @@ body {
   background: rgb(0 0 0 / 0.3);
 }
 
-.fallback label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 15px;
-  line-height: 1.5;
+.icon-failed {
+  margin: 0 auto 12px;
+  color: var(--muted);
 }
 
 .fallback input {
@@ -234,34 +231,38 @@ body {
   padding: 48px max(20px, env(safe-area-inset-right), calc(50% - 21rem)) max(64px, env(safe-area-inset-bottom))
     max(20px, env(safe-area-inset-left), calc(50% - 21rem));
   border-top: 1px solid var(--line);
-  font-size: 1rem;
-  line-height: 1.7;
+  text-align: center;
 }
 
 .about h1 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 2rem;
   line-height: 1.2;
 }
 
-.about h2 {
-  margin: 40px 0 12px;
-  font-size: 1.25rem;
-  line-height: 1.3;
+.steps {
+  display: flex;
+  justify-content: center;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.about p {
-  margin: 0;
+.steps li {
+  display: flex;
+  align-items: center;
 }
 
-.about ol,
-.about ul {
-  margin: 0;
-  padding-left: 1.5em;
+.step {
+  width: clamp(32px, 10vw, 48px);
+  height: auto;
 }
 
-.about li + li {
-  margin-top: 6px;
+.arrow {
+  width: 20px;
+  height: auto;
+  margin: 0 clamp(8px, 3vw, 20px);
+  color: var(--muted);
 }
 
 .about a {
@@ -269,7 +270,7 @@ body {
 }
 
 .about .credit {
-  margin-top: 40px;
+  margin: 40px 0 0;
   color: var(--muted);
   font-size: 0.875rem;
 }

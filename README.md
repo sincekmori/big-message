@@ -8,17 +8,20 @@ It is published at <https://sincekmori.github.io/big-message/>.
 - The text passed in `?message=` is shown in the center, at the largest font size that fits both the width and the height of the screen.
 - A click or a tap on the screen lets you edit the message in place.
 - Edits are written back to the URL, so sharing the URL shows the same message to someone else.
-- The English page is at `/` and the Japanese page is at `/ja/`.
+- There is one page for everyone, and it has no display language.
+  The controls and the short guide are pictures, and the placeholder takes turns in 19 languages.
 - The theme can be set to system, light, or dark.
+
+Search engines, link previews, browser tabs, and screen readers cannot work with pictures alone.
+For them, the page title, the description, and the labels of the pictures are in English.
 
 There is no framework and no build step.
 GitHub Pages serves the HTML, CSS, and JavaScript in `docs/` as they are.
 
 | Path | Contents |
 | --- | --- |
-| `docs/index.html` | The English page |
-| `docs/ja/index.html` | The Japanese page |
-| `docs/app.css`, `docs/app.js` | The CSS and JavaScript that both pages share |
+| `docs/index.html` | The page |
+| `docs/app.css`, `docs/app.js` | The CSS and JavaScript of the page |
 | `docs/LICENSE-lucide.txt` | The license of the Lucide icons embedded in the HTML |
 | `scripts/serve.js` | The local server for development |
 | `scripts/images.js` | The script that draws the PNG images in `docs/` |
@@ -84,3 +87,9 @@ gh api -X POST repos/sincekmori/big-message/pages -f "source[branch]=main" -f "s
 `docs/robots.txt` is served at `https://sincekmori.github.io/big-message/robots.txt`.
 Crawlers read only `/robots.txt` at the root of a host, so they do not read this file.
 To tell a search engine about `sitemap.xml`, submit it directly, for example in Google Search Console.
+
+## License
+
+[Apache License 2.0](LICENSE)
+
+The Lucide icons in the page have [a license of their own](docs/LICENSE-lucide.txt).

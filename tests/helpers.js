@@ -3,24 +3,21 @@ import { expect } from "@playwright/test";
 export const MIN_FONT_SIZE = 24;
 export const SITE = "https://sincekmori.github.io/big-message/";
 
-// Opens a page, by default the English one, with the given message in the URL.
-export async function open(page, text, path = "./") {
-  await page.goto(text === undefined ? path : `${path}?message=${encodeURIComponent(text)}`);
+// Opens the page with the given message in the URL.
+export async function open(page, text) {
+  await page.goto(text === undefined ? "./" : `./?message=${encodeURIComponent(text)}`);
 }
 
-// Opens a URL that may move to another page by itself, and waits until the page in the given language is ready.
-export async function openAndSettle(page, url, language) {
-  await page.goto(url, { waitUntil: "commit" });
-  await expect(page.locator("html")).toHaveAttribute("lang", language);
-  await page.waitForLoadState("load");
-}
-
-// Makes the browser report the given list as navigator.languages. Call it before opening a page.
-export async function setLanguages(page, languages) {
-  await page.addInitScript((list) => {
-    Object.defineProperty(Navigator.prototype, "languages", { get: () => list, configurable: true });
-    Object.defineProperty(Navigator.prototype, "language", { get: () => list[0], configurable: true });
-  }, languages);
+// Makes every access to localStorage fail, as browsers do when the reader blocks storage.
+export async function blockStorage(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+      configurable: true,
+    });
+  });
 }
 
 // Replaces the clipboard with one that records what is written to it, or that refuses every write.

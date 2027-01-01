@@ -22,7 +22,6 @@ await draw(
   `<div style="display: grid; place-content: center; height: 100%; background: #facc15; color: #111113;
     font-family: system-ui, sans-serif; text-align: center;">
     <div style="font-size: 216px; font-weight: 900; line-height: 0.92; letter-spacing: -0.04em;">BIG<br>MESSAGE</div>
-    <div style="margin-top: 36px; font-size: 40px; font-weight: 600;">Any message, as large as your screen</div>
   </div>`,
 );
 await draw("favicon.png", 96, 96, icon, { transparent: true });

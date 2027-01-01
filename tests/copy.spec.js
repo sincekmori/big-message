@@ -32,13 +32,12 @@ test("a successful copy shows a check and tells screen readers", async ({ page }
   await expect(page.getByRole("status")).toHaveText("");
 });
 
-test("the share URL is the same from the Japanese page, and opens the same message", async ({ page, baseURL }) => {
+test("the share URL opens the same message", async ({ page, baseURL }) => {
   await stubClipboard(page);
-  await open(page, tricky, "ja/");
-  await page.getByRole("button", { name: "共有 URL をコピー" }).click();
-  await expect(page.getByRole("status")).toHaveText("共有 URL をコピーしました");
+  await open(page, tricky);
+  await page.getByRole("button", { name: "Copy share URL" }).click();
+  await expect.poll(() => page.evaluate(() => window.copied)).toEqual([`${baseURL}?message=${encodeURIComponent(tricky)}`]);
   const [url] = await page.evaluate(() => window.copied);
-  expect(url).toBe(`${baseURL}?message=${encodeURIComponent(tricky)}`);
 
   await page.goto(url);
   expect(await messageText(page)).toBe(tricky);
